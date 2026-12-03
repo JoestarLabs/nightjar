@@ -35,10 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +44,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.bl4ckswordsman.nightjar.R
+import com.bl4ckswordsman.nightjar.ui.feedback.HapticEvent
+import com.bl4ckswordsman.nightjar.ui.feedback.rememberNightjarHaptics
+import com.bl4ckswordsman.nightjar.ui.feedback.sliderHapticFor
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -65,7 +66,7 @@ fun EmergencyUnlockSlider(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNightjarHaptics()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
@@ -108,25 +109,10 @@ fun EmergencyUnlockSlider(
         )
 
         fun checkHapticMilestone(currentFraction: Float) {
-            when {
-                currentFraction >= 0.85f && lastHapticMilestone < 3 -> {
-                    lastHapticMilestone = 3
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                }
-
-                currentFraction >= 0.5f && lastHapticMilestone < 2 -> {
-                    lastHapticMilestone = 2
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                }
-
-                currentFraction >= 0.25f && lastHapticMilestone < 1 -> {
-                    lastHapticMilestone = 1
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                }
-
-                currentFraction < 0.2f -> {
-                    lastHapticMilestone = 0
-                }
+            val (event, nextMilestone) = sliderHapticFor(currentFraction, lastHapticMilestone)
+            lastHapticMilestone = nextMilestone
+            if (event != null) {
+                haptics.perform(event)
             }
         }
 
@@ -149,6 +135,7 @@ fun EmergencyUnlockSlider(
                             onDragEnd = {
                                 scope.launch {
                                     if (currentDrag >= maxPx * 0.85f) {
+                                        haptics.perform(HapticEvent.SliderConfirmed)
                                         dragOffset.animateTo(
                                             targetValue = maxPx,
                                             animationSpec = spring(
@@ -158,6 +145,9 @@ fun EmergencyUnlockSlider(
                                         )
                                         currentOnConfirmUnlock()
                                     } else {
+                                        if (currentDrag > 0f) {
+                                            haptics.perform(HapticEvent.SliderSnapBack)
+                                        }
                                         dragOffset.animateTo(
                                             targetValue = 0f,
                                             animationSpec = spring(
@@ -169,6 +159,9 @@ fun EmergencyUnlockSlider(
                                 }
                             },
                             onDragCancel = {
+                                if (currentDrag > 0f) {
+                                    haptics.perform(HapticEvent.SliderSnapBack)
+                                }
                                 scope.launch {
                                     dragOffset.animateTo(
                                         targetValue = 0f,

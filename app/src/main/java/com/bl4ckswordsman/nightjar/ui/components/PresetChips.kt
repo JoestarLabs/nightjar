@@ -26,6 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.bl4ckswordsman.nightjar.R
+import com.bl4ckswordsman.nightjar.ui.feedback.HapticEvent
+import com.bl4ckswordsman.nightjar.ui.feedback.rememberNightjarHaptics
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 
 /**
@@ -99,6 +101,8 @@ fun PresetChips(
     enabled: Boolean = true,
     presets: List<Long> = listOf(300L, 900L, 1800L, 3600L),
 ) {
+    val haptics = rememberNightjarHaptics()
+
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
@@ -136,7 +140,14 @@ fun PresetChips(
 
             FilterChip(
                 selected = isSelected,
-                onClick = { if (enabled) onPresetSelected(presetSeconds) },
+                onClick = {
+                    if (enabled) {
+                        if (!isSelected) {
+                            haptics.perform(HapticEvent.PresetSelected)
+                        }
+                        onPresetSelected(presetSeconds)
+                    }
+                },
                 shapes = FilterChipDefaults.shapes(
                     shape = CircleShape,
                     pressedShape = RoundedCornerShape(percent = 18)

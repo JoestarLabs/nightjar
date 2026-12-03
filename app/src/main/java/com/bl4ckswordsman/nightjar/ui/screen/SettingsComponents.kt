@@ -55,6 +55,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bl4ckswordsman.nightjar.R
+import com.bl4ckswordsman.nightjar.ui.feedback.HapticEvent
+import com.bl4ckswordsman.nightjar.ui.feedback.rememberNightjarHaptics
 
 /**
  * Container layout applying rounded corners and spacing to a column of card items.
@@ -166,6 +168,7 @@ internal fun SettingsToggleRow(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberNightjarHaptics()
     SettingsListItem(
         title = title,
         leadingIcon = icon,
@@ -184,7 +187,10 @@ internal fun SettingsToggleRow(
             indication = ripple(),
             enabled = enabled,
             role = Role.Switch,
-            onValueChange = onCheckedChange
+            onValueChange = { newValue ->
+                haptics.perform(if (newValue) HapticEvent.ToggleOn else HapticEvent.ToggleOff)
+                onCheckedChange(newValue)
+            }
         )
     )
 }
