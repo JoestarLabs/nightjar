@@ -42,7 +42,15 @@ internal fun detentCrossed(prev: Long, next: Long, maxSeconds: Long): DialDetent
     }
     if (crossedQuarter) return DialDetent.Quarter
 
-    return if (prev / 60L != next / 60L) {
+    val prevMin = prev / 60L
+    val nextMin = next / 60L
+    val effectivePrevMin = if (prev % 60L == 0L && prev in quarterMarks && next < prev) {
+        prevMin - 1L
+    } else {
+        prevMin
+    }
+
+    return if (effectivePrevMin != nextMin) {
         DialDetent.Minute
     } else {
         DialDetent.None

@@ -7,12 +7,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import com.bl4ckswordsman.nightjar.ui.feedback.NightjarHaptics
+import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,13 +25,23 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Unit tests verifying touch interaction, layout constraints, and gesture behavior of [ZenTimerDial].
+ * Unit tests verifying touch interaction, layout constraints, gesture behavior, and
+ * [ZenTimerDial] lifecycle transitions (`Idle` -> `Filling` -> `Waving` -> `Calming`/`Drained` -> `Regrowing` -> `Idle`).
  */
 @RunWith(RobolectricTestRunner::class)
 class ZenTimerDialTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    private fun recordingHaptics(recorded: MutableList<HapticFeedbackType>): NightjarHaptics =
+        NightjarHaptics(
+            object : HapticFeedback {
+                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                    recorded.add(hapticFeedbackType)
+                }
+            }
+        )
 
     /**
      * Verifies that dragging an idle dial constrained below its requested size calculates
@@ -112,5 +126,171 @@ class ZenTimerDialTest {
 
         assertEquals(900L, callback1Value)
         assertEquals(1800L, callback2Value)
+    }
+
+    @Test
+    fun dialLifecycle_normalStartEmitsWaveEngaged() {
+        val normalHaptics = mutableListOf<HapticFeedbackType>()
+        var runningSeconds by mutableStateOf<Long?>(null)
+
+        composeTestRule.setContent {
+            NightjarTheme {
+                ZenTimerDial(
+                    selectedSeconds = 1800L,
+                    runningSeconds = runningSeconds,
+                    runningTotalSeconds = 1800L,
+                    commitmentMode = false,
+                    haptics = recordingHaptics(normalHaptics),
+                    onSecondsChanged = {},
+                )
+            }
+        }
+
+        runningSeconds = 1800L
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), normalHaptics)
+    }
+
+    @Test
+    fun dialLifecycle_commitmentStartEmitsWaveEngagedCommitted() {
+        val committedHaptics = mutableListOf<HapticFeedbackType>()
+        var committedRunning by mutableStateOf<Long?>(null)
+
+        composeTestRule.setContent {
+            NightjarTheme {
+                ZenTimerDial(
+                    selectedSeconds = 1800L,
+                    runningSeconds = committedRunning,
+                    runningTotalSeconds = 1800L,
+                    commitmentMode = true,
+                    haptics = recordingHaptics(committedHaptics),
+                    onSecondsChanged = {},
+                )
+            }
+        }
+
+        committedRunning = 1800L
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.GestureThresholdActivate), committedHaptics)
+    }
+
+    @Test
+    fun dialLifecycle_enteringCompositionAlreadyRunning_doesNotReplayStartOrHaptic() {
+        val recorded = mutableListOf<HapticFeedbackType>()
+
+        composeTestRule.setContent {
+            NightjarTheme {
+                ZenTimerDial(
+                    selectedSeconds = 1800L,
+                    runningSeconds = 1200L,
+                    runningTotalSeconds = 1800L,
+                    haptics = recordingHaptics(recorded),
+                    onSecondsChanged = {},
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertEquals(emptyList<HapticFeedbackType>(), recorded)
+    }
+
+    @Test
+    fun dialLifecycle_interruptedFill_returnsToIdleWithoutWaveEngaged() {
+        val recorded = mutableListOf<HapticFeedbackType>()
+        var runningSeconds by mutableStateOf<Long?>(null)
+        var draggedSeconds: Long? = null
+
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            NightjarTheme {
+                Box(modifier = Modifier.size(200.dp)) {
+                    ZenTimerDial(
+                        selectedSeconds = 0L,
+                        runningSeconds = runningSeconds,
+                        runningTotalSeconds = 1800L,
+                        maxSeconds = 3600L,
+                        size = 200.dp,
+                        haptics = recordingHaptics(recorded),
+                        onSecondsChanged = { draggedSeconds = it },
+                        modifier = Modifier.testTag("zen_dial_interrupt"),
+                    )
+                }
+            }
+        }
+
+        // Start filling, advance briefly (mid-fill), then stop before Waving engages
+        runningSeconds = 1800L
+        composeTestRule.mainClock.advanceTimeBy(32)
+        runningSeconds = null
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        assertTrue(
+            "Interrupted fill must not emit WaveEngaged",
+            !recorded.contains(HapticFeedbackType.SegmentTick),
+        )
+
+        // Dial has returned to Idle and accepts drag input again
+        composeTestRule.onNodeWithTag("zen_dial_interrupt").performTouchInput {
+            swipe(start = center, end = Offset(width.toFloat() - 1f, center.y), durationMillis = 150)
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(900L, draggedSeconds)
+    }
+
+    @Test
+    fun dialLifecycle_stopEmergencyUnlockAndFinish_returnToIdle() {
+        var runningSeconds by mutableStateOf<Long?>(null)
+        var isFinishing by mutableStateOf(false)
+        var exitHint by mutableStateOf(DialExit.Stop)
+        var draggedSeconds: Long? = null
+
+        composeTestRule.setContent {
+            NightjarTheme {
+                Box(modifier = Modifier.size(200.dp)) {
+                    ZenTimerDial(
+                        selectedSeconds = 900L,
+                        runningSeconds = runningSeconds,
+                        runningTotalSeconds = 1800L,
+                        isFinishing = isFinishing,
+                        exitHint = exitHint,
+                        maxSeconds = 3600L,
+                        size = 200.dp,
+                        onSecondsChanged = { draggedSeconds = it },
+                        modifier = Modifier.testTag("zen_dial_exits"),
+                    )
+                }
+            }
+        }
+
+        // 1. Normal Stop
+        runningSeconds = 1200L
+        composeTestRule.waitForIdle()
+        exitHint = DialExit.Stop
+        runningSeconds = null
+        composeTestRule.waitForIdle()
+
+        // 2. Emergency Unlock
+        runningSeconds = 1200L
+        composeTestRule.waitForIdle()
+        exitHint = DialExit.EmergencyUnlock
+        runningSeconds = null
+        composeTestRule.waitForIdle()
+
+        // 3. Finish -> Drained -> Regrowing -> Idle
+        runningSeconds = 1200L
+        composeTestRule.waitForIdle()
+        runningSeconds = null
+        isFinishing = true
+        composeTestRule.waitForIdle()
+        isFinishing = false
+        composeTestRule.waitForIdle()
+
+        // Back in Idle: drag input works
+        composeTestRule.onNodeWithTag("zen_dial_exits").performTouchInput {
+            swipe(start = center, end = Offset(width.toFloat() - 1f, center.y), durationMillis = 150)
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(900L, draggedSeconds)
     }
 }
