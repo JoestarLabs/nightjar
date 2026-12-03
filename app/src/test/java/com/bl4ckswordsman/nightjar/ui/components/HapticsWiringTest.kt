@@ -10,6 +10,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.bl4ckswordsman.nightjar.ui.screen.SettingsToggleRow
@@ -88,5 +89,48 @@ class HapticsWiringTest {
             listOf(HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff),
             recorded,
         )
+    }
+
+    @Test
+    fun durationPicker_incrementMinutesAtMaxEmitsReject_belowMaxEmitsStepperTick() {
+        val recorded = mutableListOf<HapticFeedbackType>()
+        val fakeHaptic = recordingHapticFeedback(recorded)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides fakeHaptic) {
+                NightjarTheme {
+                    DurationPickerSheet(
+                        initialSeconds = 7200L,
+                        onDismissRequest = {},
+                        onConfirm = {},
+                    )
+                }
+            }
+        }
+
+        // At 2:00:00, incrementing Minutes hits the 2-hour cap and must emit Reject
+        composeTestRule.onNodeWithContentDescription("Increment Minutes").performClick()
+        assertEquals(listOf(HapticFeedbackType.Reject), recorded)
+    }
+
+    @Test
+    fun durationPicker_incrementMinutesBelowLimitEmitsStepperTick() {
+        val recorded = mutableListOf<HapticFeedbackType>()
+        val fakeHaptic = recordingHapticFeedback(recorded)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides fakeHaptic) {
+                NightjarTheme {
+                    DurationPickerSheet(
+                        initialSeconds = 300L,
+                        onDismissRequest = {},
+                        onConfirm = {},
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Increment Minutes").performClick()
+        assertEquals(listOf(HapticFeedbackType.SegmentFrequentTick), recorded)
     }
 }

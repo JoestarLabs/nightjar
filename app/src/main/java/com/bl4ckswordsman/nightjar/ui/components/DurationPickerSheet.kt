@@ -162,7 +162,6 @@ fun DurationPickerSheet(
                             hours = it
                             clampToMax()
                         },
-                        onStepClampCheck = { clampToMax() },
                         haptics = haptics,
                         max = maxHours
                     )
@@ -183,7 +182,6 @@ fun DurationPickerSheet(
                             minutes = it
                             clampToMax()
                         },
-                        onStepClampCheck = { clampToMax() },
                         haptics = haptics,
                         max = 59
                     )
@@ -204,7 +202,6 @@ fun DurationPickerSheet(
                             seconds = it
                             clampToMax()
                         },
-                        onStepClampCheck = { clampToMax() },
                         haptics = haptics,
                         max = 59
                     )
@@ -293,8 +290,7 @@ fun DurationPickerSheet(
 private fun UnitColumn(
     value: Int,
     label: String,
-    onValueChange: (Int) -> Unit,
-    onStepClampCheck: () -> Boolean,
+    onValueChange: (Int) -> Boolean,
     haptics: NightjarHaptics,
     max: Int
 ) {
@@ -318,8 +314,7 @@ private fun UnitColumn(
                 if (value >= max) {
                     haptics.perform(HapticEvent.LimitReached)
                 } else {
-                    onValueChange(value + 1)
-                    val clamped = onStepClampCheck()
+                    val clamped = onValueChange(value + 1)
                     haptics.perform(if (clamped) HapticEvent.LimitReached else HapticEvent.StepperTick)
                 }
             },

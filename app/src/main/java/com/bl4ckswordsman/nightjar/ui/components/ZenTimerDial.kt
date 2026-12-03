@@ -196,7 +196,7 @@ fun ZenTimerDial(
     }
 
     // Idle preset / duration-picker transitions (only when Idle so it never fights active transitions).
-    LaunchedEffect(idleTargetAngle, isRunning, isFinishing) {
+    LaunchedEffect(idleTargetAngle, isRunning, isFinishing, phase) {
         if (!isRunning && !isFinishing && phase == DialPhase.Idle) {
             sweepAnim.animateTo(
                 targetValue = idleTargetAngle,
@@ -212,6 +212,9 @@ fun ZenTimerDial(
     LaunchedEffect(isRunning, isFinishing) {
         when {
             isRunning -> {
+                if (phase == DialPhase.Waving || phase == DialPhase.Filling) {
+                    return@LaunchedEffect
+                }
                 val plan = resolveStartMotion(
                     commitment = currentCommitmentMode,
                     quality = currentEffectsQuality,
@@ -221,10 +224,7 @@ fun ZenTimerDial(
                     waveAmplitude.snapTo(1f)
                     phase = DialPhase.Waving
                 } else {
-                    fillStartAngle = when (phase) {
-                        DialPhase.Calming -> continuousSweep.floatValue
-                        else -> sweepAnim.value
-                    }
+                    fillStartAngle = sweepAnim.value
                     fillFraction.snapTo(0f)
                     waveAmplitude.snapTo(0f)
                     phase = DialPhase.Filling

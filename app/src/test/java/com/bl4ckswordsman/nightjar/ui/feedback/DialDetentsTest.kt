@@ -42,6 +42,15 @@ class DialDetentsTest {
     }
 
     @Test
+    fun `backward drag across quarter boundary emits only one cue at 1800s`() {
+        assertEquals(DialDetent.Quarter, detentCrossed(1810L, 1800L, max))
+        assertEquals(DialDetent.None, detentCrossed(1800L, 1799L, max))
+        // Subsequent minute crossing below 1800 still fires Minute
+        assertEquals(DialDetent.Minute, detentCrossed(1800L, 1739L, max))
+        assertEquals(DialDetent.Minute, detentCrossed(1740L, 1739L, max))
+    }
+
+    @Test
     fun `slider milestones escalate and re-arm properly`() {
         assertEquals(null to 0, sliderHapticFor(0.10f, 0))
         assertEquals(HapticEvent.SliderMilestone to 1, sliderHapticFor(0.25f, 0))
