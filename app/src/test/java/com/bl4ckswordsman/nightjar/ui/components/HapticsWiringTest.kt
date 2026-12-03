@@ -1,0 +1,92 @@
+package com.bl4ckswordsman.nightjar.ui.components
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.bl4ckswordsman.nightjar.ui.screen.SettingsToggleRow
+import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class HapticsWiringTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun recordingHapticFeedback(recorded: MutableList<HapticFeedbackType>): HapticFeedback =
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                recorded.add(hapticFeedbackType)
+            }
+        }
+
+    @Test
+    fun presetChips_emitsSegmentTickOnlyWhenSelectingDifferentPreset() {
+        val recorded = mutableListOf<HapticFeedbackType>()
+        val fakeHaptic = recordingHapticFeedback(recorded)
+        var selected by mutableStateOf(300L)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides fakeHaptic) {
+                NightjarTheme {
+                    PresetChips(
+                        selectedSeconds = selected,
+                        onPresetSelected = { selected = it },
+                        presets = listOf(300L, 900L),
+                    )
+                }
+            }
+        }
+
+        // Re-clicking already selected preset (5 min) should not emit haptic
+        composeTestRule.onNodeWithText("5 min").performClick()
+        assertEquals(emptyList<HapticFeedbackType>(), recorded)
+
+        // Clicking a different preset (15 min) emits SegmentTick
+        composeTestRule.onNodeWithText("15 min").performClick()
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), recorded)
+    }
+
+    @Test
+    fun settingsToggleRow_emitsToggleOnAndToggleOff() {
+        val recorded = mutableListOf<HapticFeedbackType>()
+        val fakeHaptic = recordingHapticFeedback(recorded)
+        var checked by mutableStateOf(false)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides fakeHaptic) {
+                NightjarTheme {
+                    SettingsToggleRow(
+                        title = "Test Toggle",
+                        description = "Toggle description",
+                        icon = Icons.Rounded.Lock,
+                        checked = checked,
+                        enabled = true,
+                        onCheckedChange = { checked = it },
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Test Toggle").performClick()
+        composeTestRule.onNodeWithText("Test Toggle").performClick()
+
+        assertEquals(
+            listOf(HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff),
+            recorded,
+        )
+    }
+}

@@ -62,6 +62,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bl4ckswordsman.nightjar.R
+import com.bl4ckswordsman.nightjar.ui.feedback.HapticEvent
+import com.bl4ckswordsman.nightjar.ui.feedback.NightjarHaptics
+import com.bl4ckswordsman.nightjar.ui.feedback.rememberNightjarHaptics
 import java.util.Locale
 
 /**
@@ -89,17 +92,26 @@ fun DurationPickerSheet(
     }
     var seconds by rememberSaveable { mutableIntStateOf((initialSeconds % 60).toInt().coerceIn(0, 59)) }
 
-    fun clampToMax() {
+    val haptics = rememberNightjarHaptics()
+
+    fun clampToMax(): Boolean {
         val total = hours * 3600L + minutes * 60L + seconds
         if (total > maxSeconds) {
             hours = (maxSeconds / 3600).toInt()
             minutes = ((maxSeconds % 3600) / 60).toInt()
             seconds = (maxSeconds % 60).toInt()
+            return true
         }
+        return false
     }
 
     fun addSeconds(amount: Long) {
         val currentTotal = hours * 3600L + minutes * 60L + seconds
+        if (currentTotal >= maxSeconds && amount > 0L) {
+            haptics.perform(HapticEvent.LimitReached)
+            return
+        }
+        haptics.perform(HapticEvent.QuickAdd)
         val newTotal = (currentTotal + amount).coerceIn(0L, maxSeconds)
         hours = (newTotal / 3600).toInt()
         minutes = ((newTotal % 3600) / 60).toInt()
@@ -150,6 +162,8 @@ fun DurationPickerSheet(
                             hours = it
                             clampToMax()
                         },
+                        onStepClampCheck = { clampToMax() },
+                        haptics = haptics,
                         max = maxHours
                     )
 
@@ -169,6 +183,8 @@ fun DurationPickerSheet(
                             minutes = it
                             clampToMax()
                         },
+                        onStepClampCheck = { clampToMax() },
+                        haptics = haptics,
                         max = 59
                     )
 
@@ -188,6 +204,8 @@ fun DurationPickerSheet(
                             seconds = it
                             clampToMax()
                         },
+                        onStepClampCheck = { clampToMax() },
+                        haptics = haptics,
                         max = 59
                     )
                 }
@@ -220,6 +238,7 @@ fun DurationPickerSheet(
                 PlayfulShortcutButton(
                     text = stringResource(R.string.duration_picker_clear),
                     onClick = {
+                        haptics.perform(HapticEvent.QuickAdd)
                         hours = 0
                         minutes = 0
                         seconds = 0
@@ -250,6 +269,7 @@ fun DurationPickerSheet(
 
                 Button(
                     onClick = {
+                        haptics.perform(HapticEvent.ValueConfirmed)
                         onConfirm(totalSeconds.coerceIn(0L, maxSeconds))
                     },
                     enabled = totalSeconds > 0L,
@@ -274,6 +294,8 @@ private fun UnitColumn(
     value: Int,
     label: String,
     onValueChange: (Int) -> Unit,
+    onStepClampCheck: () -> Boolean,
+    haptics: NightjarHaptics,
     max: Int
 ) {
     var textValue by remember { mutableStateOf(String.format(Locale.US, "%02d", value)) }
@@ -292,7 +314,15 @@ private fun UnitColumn(
         modifier = Modifier.width(76.dp)
     ) {
         IconButton(
-            onClick = { onValueChange((value + 1).coerceAtMost(max)) },
+            onClick = {
+                if (value >= max) {
+                    haptics.perform(HapticEvent.LimitReached)
+                } else {
+                    onValueChange(value + 1)
+                    val clamped = onStepClampCheck()
+                    haptics.perform(if (clamped) HapticEvent.LimitReached else HapticEvent.StepperTick)
+                }
+            },
             shapes = IconButtonDefaults.shapes(
                 shape = CircleShape,
                 pressedShape = RoundedCornerShape(percent = 18)
@@ -367,7 +397,14 @@ private fun UnitColumn(
         )
 
         IconButton(
-            onClick = { onValueChange((value - 1).coerceAtLeast(0)) },
+            onClick = {
+                if (value <= 0) {
+                    haptics.perform(HapticEvent.LimitReached)
+                } else {
+                    haptics.perform(HapticEvent.StepperTick)
+                    onValueChange(value - 1)
+                }
+            },
             shapes = IconButtonDefaults.shapes(
                 shape = CircleShape,
                 pressedShape = RoundedCornerShape(percent = 18)

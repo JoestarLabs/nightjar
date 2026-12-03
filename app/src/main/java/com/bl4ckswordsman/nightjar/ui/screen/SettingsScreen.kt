@@ -73,6 +73,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bl4ckswordsman.nightjar.BuildConfig
 import com.bl4ckswordsman.nightjar.DependenciesActivity
+import com.bl4ckswordsman.nightjar.ui.feedback.HapticEvent
+import com.bl4ckswordsman.nightjar.ui.feedback.rememberNightjarHaptics
 import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.data.SunsetAnimation
 import com.bl4ckswordsman.nightjar.data.TimerState
@@ -162,6 +164,7 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val copiedMessage = stringResource(R.string.settings_about_debug_info_copied)
+    val haptics = rememberNightjarHaptics()
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -344,6 +347,7 @@ fun SettingsScreen(
                                         DropdownMenuItem(
                                             text = { Text(stringResource(anim.labelRes())) },
                                             onClick = {
+                                                haptics.perform(HapticEvent.OptionSelected)
                                                 isAnimationMenuExpanded = false
                                                 onSelectSunsetAnimation(anim)
                                             }
@@ -402,6 +406,7 @@ fun SettingsScreen(
                                             )
                                         },
                                         onClick = {
+                                            haptics.perform(HapticEvent.OptionSelected)
                                             isDurationMenuExpanded = false
                                             timerViewModel.setSunsetDurationSeconds(duration)
                                         }
