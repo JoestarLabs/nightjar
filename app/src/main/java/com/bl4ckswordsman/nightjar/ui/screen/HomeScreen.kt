@@ -63,12 +63,15 @@ import com.bl4ckswordsman.nightjar.ui.effects.EffectsQuality
 import com.bl4ckswordsman.nightjar.ui.effects.rememberEffectsQuality
 import com.bl4ckswordsman.nightjar.ui.components.AnimatedAppTitle
 import com.bl4ckswordsman.nightjar.ui.components.DeviceAdminPermissionDialog
+import com.bl4ckswordsman.nightjar.ui.components.DialExit
 import com.bl4ckswordsman.nightjar.ui.components.DurationPickerSheet
 import com.bl4ckswordsman.nightjar.ui.components.LockButton
 import com.bl4ckswordsman.nightjar.ui.components.NotificationPermissionDialog
 import com.bl4ckswordsman.nightjar.ui.components.PresetChips
 import com.bl4ckswordsman.nightjar.ui.components.StatusChip
 import com.bl4ckswordsman.nightjar.ui.components.ZenTimerDial
+import com.bl4ckswordsman.nightjar.ui.feedback.HapticEvent
+import com.bl4ckswordsman.nightjar.ui.feedback.rememberNightjarHaptics
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
 
 /**
@@ -168,6 +171,8 @@ fun HomeScreen(
     }
 
     val effectsQuality by rememberEffectsQuality()
+    val haptics = rememberNightjarHaptics()
+    var exitHint by remember { mutableStateOf(DialExit.Stop) }
 
     Scaffold(
         topBar = {
@@ -245,6 +250,11 @@ fun HomeScreen(
                     onDialClicked = { showDurationSheet = true },
                     onSecondsChanged = { viewModel.setSelectedSeconds(it) },
                     contentDesc = stringResource(R.string.cd_timer_dial),
+                    isFinishing = isFinished,
+                    commitmentMode = commitmentMode,
+                    effectsQuality = effectsQuality,
+                    exitHint = exitHint,
+                    haptics = haptics,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
 
@@ -283,20 +293,31 @@ fun HomeScreen(
                     isLocked = isRunning && commitmentMode,
                     onClick = {
                         when {
-                            isRunning -> viewModel.stopTimer()
+                            isRunning -> {
+                                exitHint = DialExit.Stop
+                                haptics.perform(HapticEvent.TimerStop)
+                                viewModel.stopTimer()
+                            }
                             !LockDeviceAdminReceiver.isEnabled(context) -> showAdminDialog = true
                             !hasNotificationPermission(context) -> showNotifDialog = true
 
                             else -> {
+                                exitHint = DialExit.Stop
+                                haptics.perform(
+                                    if (commitmentMode) HapticEvent.TimerStartCommitted
+                                    else HapticEvent.TimerStart
+                                )
                                 rippleTrigger++
                                 viewModel.startTimer()
                             }
                         }
                     },
                     onRevealSlider = {
+                        haptics.perform(HapticEvent.LockedHoldRevealed)
                         showEmergencySheet = true
                     },
                     onLockedShortTap = {
+                        haptics.perform(HapticEvent.LockedTapRejected)
                         android.widget.Toast.makeText(context, lockedHintMsg, android.widget.Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier
@@ -351,6 +372,7 @@ fun HomeScreen(
 
                 com.bl4ckswordsman.nightjar.ui.components.EmergencyUnlockSlider(
                     onConfirmUnlock = {
+                        exitHint = DialExit.EmergencyUnlock
                         viewModel.stopTimer(force = true)
                         showEmergencySheet = false
                     },
