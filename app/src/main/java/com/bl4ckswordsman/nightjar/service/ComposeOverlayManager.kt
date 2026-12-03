@@ -5,6 +5,7 @@ import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.util.Log
 import android.view.Display
+import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -134,6 +135,7 @@ class ComposeOverlayManager(private val context: Context) {
 
         try {
             windowManager.addView(view, params)
+            view.post { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
             this.lifecycleOwner = owner
             this.composeView = view
             this.layoutParams = params
