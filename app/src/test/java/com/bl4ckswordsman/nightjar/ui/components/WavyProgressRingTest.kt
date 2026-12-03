@@ -49,4 +49,14 @@ class WavyProgressRingTest {
     fun `amplitude defaults to full native wave`() {
         assertEquals(1.0f, DefaultAmplitude, 0.001f)
     }
+
+    @Test
+    fun `ring sizing matches track radius at adapted 320dp dial size`() {
+        val dialSize = 320.dp
+        val dialInset = 40.dp
+        val trackRadius = (dialSize - dialInset) / 2
+        val strokeWidth = 16.dp
+        val ringSize = calculateDialRingSize(dialSize, strokeWidth, dialInset)
+        assertEquals(trackRadius, ringSize / 2 - strokeWidth / 2)
+    }
 }

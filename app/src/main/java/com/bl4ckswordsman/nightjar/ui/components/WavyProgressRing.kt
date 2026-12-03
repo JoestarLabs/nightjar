@@ -66,7 +66,8 @@ internal fun calculateDialRingSize(dialSize: Dp, strokeWidth: Dp, dialInset: Dp 
  *                 Pass null for indeterminate spinning animation.
  * @param modifier Modifier applied to the indicator container.
  * @param wavelength Length of one wave along the ring circumference.
- * @param amplitude Height of the wave as a fraction [0f..1f]. Defaults to 1f for native M3 wave.
+ * @param amplitude Lambda returning the wave height as a fraction `[0f..1f]` (0f draws a flat arc
+ *                  matching the idle dial track; 1f is the native M3 Expressive wave).
  * @param strokeWidth Thickness of the ring and track stroke.
  * @param color Active indicator wave color.
  * @param trackColor Color for the remaining track. Pass [Color.Transparent] to hide track.
@@ -80,7 +81,7 @@ fun WavyProgressRing(
     progress: (() -> Float)?,
     modifier: Modifier = Modifier,
     wavelength: Dp = DefaultWavelength,
-    amplitude: Float = DefaultAmplitude,
+    amplitude: () -> Float = { DefaultAmplitude },
     strokeWidth: Dp = DefaultRingStrokeWidth,
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
@@ -110,7 +111,7 @@ fun WavyProgressRing(
             stroke = stroke,
             trackStroke = stroke,
             gapSize = gapSize,
-            amplitude = { amplitude },
+            amplitude = { amplitude() },
             wavelength = wavelength,
         )
     } else {
@@ -121,7 +122,7 @@ fun WavyProgressRing(
             stroke = stroke,
             trackStroke = stroke,
             gapSize = gapSize,
-            amplitude = amplitude,
+            amplitude = amplitude(),
             wavelength = wavelength,
         )
     }
