@@ -98,7 +98,7 @@ fun SunsetAnimationPreviewDialog(
     DisposableEffect(sensorManager, accelerometer) {
         if (sensorManager == null || accelerometer == null) return@DisposableEffect onDispose {}
 
-        val tracker = TiltGravityTracker()
+        val tracker = TiltGravityTracker(seedOnFirstSample = true)
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent?) {
