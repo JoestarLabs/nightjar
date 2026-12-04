@@ -31,9 +31,15 @@ internal fun titleStretchHapticFor(
         return TitleStretchHapticResult(event = null, hitLimit = hitLimit)
     }
 
-    val atBoundary = nextWidth <= minWidth || nextWidth >= maxWidth
-    if (atBoundary) {
-        return if (!hitLimit) {
+    val atMin = nextWidth <= minWidth
+    val atMax = nextWidth >= maxWidth
+    if (atMin || atMax) {
+        val crossedFromInsideOrOpposite = if (atMin) {
+            prevWidth >= minWidth + rearmBand
+        } else {
+            prevWidth <= maxWidth - rearmBand
+        }
+        return if (!hitLimit || crossedFromInsideOrOpposite) {
             TitleStretchHapticResult(event = HapticEvent.TitleStretchLimit, hitLimit = true)
         } else {
             TitleStretchHapticResult(event = null, hitLimit = true)
