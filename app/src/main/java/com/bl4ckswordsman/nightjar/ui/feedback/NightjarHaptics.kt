@@ -36,6 +36,11 @@ enum class HapticEvent {
     ToggleOn,
     ToggleOff,
     OptionSelected,
+    TitlePress,
+    TitleHold,
+    TitleRelease,
+    TitleStretchStep,
+    TitleStretchLimit,
 }
 
 /**
@@ -45,24 +50,28 @@ enum class HapticEvent {
  */
 internal fun HapticEvent.toFeedbackType(): HapticFeedbackType = when (this) {
     HapticEvent.DialMinuteDetent,
-    HapticEvent.StepperTick -> HapticFeedbackType.SegmentFrequentTick
+    HapticEvent.StepperTick,
+    HapticEvent.TitleStretchStep -> HapticFeedbackType.SegmentFrequentTick
 
     HapticEvent.DialQuarterDetent,
     HapticEvent.PresetSelected,
     HapticEvent.WaveEngaged,
     HapticEvent.SliderMilestone,
     HapticEvent.QuickAdd,
-    HapticEvent.OptionSelected -> HapticFeedbackType.SegmentTick
+    HapticEvent.OptionSelected,
+    HapticEvent.TitlePress -> HapticFeedbackType.SegmentTick
 
     HapticEvent.DialRelease,
-    HapticEvent.SliderSnapBack -> HapticFeedbackType.GestureEnd
+    HapticEvent.SliderSnapBack,
+    HapticEvent.TitleRelease -> HapticFeedbackType.GestureEnd
 
     HapticEvent.TimerStart,
     HapticEvent.SliderConfirmed,
     HapticEvent.ValueConfirmed -> HapticFeedbackType.Confirm
 
     HapticEvent.TimerStartCommitted,
-    HapticEvent.LockedHoldRevealed -> HapticFeedbackType.LongPress
+    HapticEvent.LockedHoldRevealed,
+    HapticEvent.TitleHold -> HapticFeedbackType.LongPress
 
     HapticEvent.WaveEngagedCommitted,
     HapticEvent.SliderThresholdCrossed -> HapticFeedbackType.GestureThresholdActivate
@@ -73,7 +82,8 @@ internal fun HapticEvent.toFeedbackType(): HapticFeedbackType = when (this) {
     HapticEvent.ToggleOn -> HapticFeedbackType.ToggleOn
 
     HapticEvent.LockedTapRejected,
-    HapticEvent.LimitReached -> HapticFeedbackType.Reject
+    HapticEvent.LimitReached,
+    HapticEvent.TitleStretchLimit -> HapticFeedbackType.Reject
 }
 
 /**
