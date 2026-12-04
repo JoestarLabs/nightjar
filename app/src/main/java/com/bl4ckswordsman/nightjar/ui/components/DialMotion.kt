@@ -59,7 +59,7 @@ internal fun resolveStartMotion(
             snap = false,
             spatialTempo = MotionTempo.Slow,
             effectsTempo = MotionTempo.Slow,
-            allowOvershoot = false,
+            allowOvershoot = true,
             sequential = true,
         )
     } else {
@@ -117,7 +117,7 @@ internal fun resolveExitMotion(
             snap = false,
             spatialTempo = MotionTempo.Slow,
             effectsTempo = MotionTempo.Fast,
-            allowOvershoot = false,
+            allowOvershoot = true,
             sequential = true,
         )
     }
