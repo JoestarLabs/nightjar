@@ -12,17 +12,21 @@
 
 ### User Story 1 - Aurora Sunset Warning Overlay (Priority: P1)
 
-During the sunset warning countdown before the device locks, users who select **Aurora** see a calm, atmospheric northern lights sky build over their screen. At the start of the warning window the screen remains clear with only a faint green glow near the top. As the countdown progresses, night falls (a dark navy gradient and twinkling stars fade in) and multi-layered curtains of natural aurora light (oxygen green, crimson upper curtains, and a soft violet/pink lower fringe) descend and intensify until the lock occurs.
+During the sunset warning countdown before the device locks, users who select **Aurora** see a calm, atmospheric northern lights sky build over their screen inspired by a real aurora borealis:
+1. It begins as a faint, milky-gray curved arc near the upper horizon while the screen underneath remains clear.
+2. As the countdown progresses, night falls (a dark navy gradient and twinkling stars fade in) and the quiet arc ignites into vivid oxygen green with a crisp violet/pink lower border, breaking into vertical rays.
+3. Active multi-layered curtains ripple and pulse overhead with subtle upward perspective.
+4. In the final climax, a swirling overhead corona blooms above the countdown and stays vivid right until lock.
 
 **Why this priority**: The visual countdown overlay is the core user-facing feature and must deliver a pleasant, unmistakable warning progression on its own.
 
-**Independent Test**: Select **Aurora** in Settings or the Preview dialog and observe a 10-second countdown loop; verify the sky darkens, stars appear, aurora curtains descend and intensify toward lock, and the countdown text remains legible throughout.
+**Independent Test**: Select **Aurora** in Settings or the Preview dialog and observe a 10-second countdown loop; verify the milky horizon arc, green/pink ignition, rippling curtains, swirling corona climax, and legible countdown text throughout.
 
 **Acceptance Scenarios**:
 
-1. **Given** Aurora is selected as the sunset warning animation, **When** the sunset warning window begins (`progress ≈ 0`), **Then** the overlay starts nearly transparent with a subtle upper-edge glow so underlying content remains visible.
-2. **Given** the sunset warning countdown is progressing (`0 → 0.7`), **When** time advances, **Then** a dark night sky gradient and twinkling stars fade in while the aurora curtains' lower edge descends and brightens smoothly.
-3. **Given** the countdown approaches lock (`0.7 → 1.0`), **When** the final seconds elapse, **Then** the rays stretch, curtain folds move faster, and crimson/violet hues intensify to signal imminent lock.
+1. **Given** Aurora is selected as the sunset warning animation, **When** the sunset warning window begins (`progress ≈ 0`), **Then** the overlay starts nearly transparent with a faint milky-gray curved arc near the top so underlying content remains visible.
+2. **Given** the sunset warning countdown is progressing (`0.2 → 0.8`), **When** time advances, **Then** a dark night sky gradient and twinkling stars fade in while the arc ignites into vivid green/pink/crimson curtains with rippling vertical rays.
+3. **Given** the countdown approaches lock (`0.8 → 1.0`), **When** the final seconds elapse, **Then** a swirling overhead corona blooms and stays luminous right through lock.
 
 ---
 
