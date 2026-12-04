@@ -1,6 +1,6 @@
 # Implementation Plan: Aurora Sunset Warning Animation
 
-**Branch**: `006-aurora-sunset-animation` | **Date**: 2026-12-04 | **Spec**: [spec.md](file:///home/antigravity/JoestarLabs/nightjar/specs/006-aurora-sunset-animation/spec.md)
+**Branch**: `006-aurora-sunset-animation` | **Date**: 2026-12-04 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/006-aurora-sunset-animation/spec.md`
 

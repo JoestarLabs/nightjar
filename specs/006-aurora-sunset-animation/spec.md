@@ -96,20 +96,20 @@ Aurora adapts gracefully to device capability, battery saver, thermal throttling
 
 ### Key Entities
 
-- **SunsetAnimation**: Enumeration of supported sunset warning animation styles, extended with `AURORA("aurora")`.
-- **AuroraDynamics**: Pure-Kotlin simulation state holding spring-smoothed parallax offsets, bounded ray lean angle, substorm flare energy, and modulated animation clock.
+- **Sunset Animation Preference**: Persisted user selection of the sunset warning visual style, extended with an `Aurora` option (`"aurora"`).
+- **Aurora Motion State**: Dynamic simulation state holding smoothed parallax offsets, bounded ray lean angle, substorm flare energy, and modulated animation clock.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Aurora renders smoothly at target refresh pacing without per-frame UI tree recompositions.
-- **SC-002**: Device tilt and shake produce immediate, bounded, jitter-free visual response in both the live overlay and preview dialog.
-- **SC-003**: Automated unit tests verify 100% of `AuroraDynamics` physics invariants (spring settling, angle wrap-around safety, substorm threshold/cooldown/decay, monotonic progress curves) and preference persistence round-trips.
-- **SC-004**: Project passes static linting and unit test suite with zero errors and no new third-party dependencies.
+- **SC-001**: On Android 13+ devices under normal thermal/power conditions (`FULL` quality), average frame time stays within the display refresh budget (`<= 16.6 ms` at 60 Hz, `<= 8.3 ms` at 120 Hz) with zero per-frame layout/view-tree rebuilds; under `REDUCED` quality, redraws cap at ~60 fps (`>= 16 ms` interval) to preserve frame pacing.
+- **SC-002**: Device tilt and shake produce bounded visual response within `< 50 ms` (3 sensor/display frames at game rate) in both the live overlay and preview dialog, with `< 0.5°` ray-lean jitter at rest and substorm flares settling below 2% peak energy within `2.0 s`.
+- **SC-003**: Automated tests verify 100% of aurora motion invariants (spring settling, angle wrap-around safety, substorm threshold/cooldown/decay, monotonic progress curves) and preference persistence round-trips.
+- **SC-004**: Project passes static linting and automated test suites with zero errors and no new third-party dependencies.
 
 ## Assumptions
 
-- Minimum supported platform remains Android 13 (API 33), where native `RuntimeShader` is available.
-- Existing `LockTimerService` accelerometer registration (`SENSOR_DELAY_GAME`) and `TiltGravityTracker` outputs are sufficient without adding new sensor listeners or permissions.
-- Existing `EffectsQualityController` signals (Battery Saver, thermal status, animator duration scale, low-RAM, frame-budget watchdog) govern quality tiering consistently with other overlays.
+- Minimum supported platform remains Android 13 (API 33), which provides native hardware-accelerated custom shader rendering.
+- Existing background timer accelerometer tracking (`GAME` sampling rate) and gravity/linear-acceleration filtering are sufficient without adding new sensor listeners or permissions.
+- Existing adaptive visual-effects quality signals (Battery Saver, thermal status, system animation scale, low-RAM status, and frame-budget watchdog) govern quality tiering consistently with other overlays.

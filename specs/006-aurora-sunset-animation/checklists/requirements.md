@@ -2,7 +2,7 @@
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-04
-**Feature**: [spec.md](file:///home/antigravity/JoestarLabs/nightjar/specs/006-aurora-sunset-animation/spec.md)
+**Feature**: [spec.md](../spec.md)
 
 ## Content Quality
 
