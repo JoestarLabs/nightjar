@@ -9,10 +9,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.bl4ckswordsman.nightjar.ui.screen.SettingsToggleRow
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import org.junit.Assert.assertEquals
@@ -132,5 +135,35 @@ class HapticsWiringTest {
 
         composeTestRule.onNodeWithContentDescription("Increment Minutes").performClick()
         assertEquals(listOf(HapticFeedbackType.SegmentFrequentTick), recorded)
+    }
+
+    @Test
+    fun animatedAppTitle_pressAndHoldEmitsPressHoldRelease() {
+        val recorded = mutableListOf<HapticFeedbackType>()
+        val fakeHaptic = recordingHapticFeedback(recorded)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides fakeHaptic) {
+                NightjarTheme {
+                    AnimatedAppTitle(modifier = androidx.compose.ui.Modifier.testTag("app_title"))
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithTag("app_title").performTouchInput {
+            down(center)
+            advanceEventTime(450)
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            listOf(
+                HapticFeedbackType.SegmentTick,
+                HapticFeedbackType.LongPress,
+                HapticFeedbackType.GestureEnd,
+            ),
+            recorded,
+        )
     }
 }
