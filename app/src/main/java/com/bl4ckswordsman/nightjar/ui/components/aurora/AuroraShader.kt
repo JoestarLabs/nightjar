@@ -124,7 +124,8 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
 
             // Substorm horizontal flare wave
             float waveX = fract(uTime * 0.42 + fi * 0.31) * 1.4 - 0.2;
-            float flare = uSubstorm * exp(-pow((q.x - waveX) * 3.2, 2.0)) * 1.25;
+            float flareDx = (q.x - waveX) * 3.2;
+            float flare = uSubstorm * exp(-(flareDx * flareDx)) * 1.25;
 
             auroraAccum += curCol * half(body * rays * (0.46 + flare) * uIntensity);
         }
