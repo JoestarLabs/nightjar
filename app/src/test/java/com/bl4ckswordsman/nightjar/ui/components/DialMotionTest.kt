@@ -20,7 +20,7 @@ class DialMotionTest {
         assertFalse(committed.snap)
         assertEquals(MotionTempo.Slow, committed.spatialTempo)
         assertEquals(MotionTempo.Slow, committed.effectsTempo)
-        assertFalse(committed.allowOvershoot)
+        assertTrue(committed.allowOvershoot)
 
         val reduced = resolveStartMotion(commitment = false, quality = EffectsQuality.REDUCED)
         assertFalse(reduced.snap)
@@ -48,6 +48,7 @@ class DialMotionTest {
         val finish = resolveExitMotion(DialExit.Finish, EffectsQuality.FULL)
         assertFalse(finish.snap)
         assertTrue(finish.sequential)
+        assertTrue(finish.allowOvershoot)
         assertEquals(MotionTempo.Slow, finish.spatialTempo)
 
         val minimal = resolveExitMotion(DialExit.Stop, EffectsQuality.MINIMAL)
