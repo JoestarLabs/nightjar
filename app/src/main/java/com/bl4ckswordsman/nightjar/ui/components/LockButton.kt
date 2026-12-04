@@ -2,6 +2,8 @@ package com.bl4ckswordsman.nightjar.ui.components
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +36,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,9 +56,11 @@ import kotlinx.coroutines.launch
  *
  * Uses M3 [ExtendedFloatingActionButton] with:
  * - Animated icon transition (lock → stop) via [AnimatedContent]
- * - Spring-eased scale and squircle shape morphing on press for tactile feedback
+ * - Smooth color morphing across idle / running / locked states via [MaterialTheme.motionScheme]
+ * - Spring-eased scale, squircle shape morphing on press, and horizontal shake on locked tap
  * - 5-second hold gesture in commitment mode to reveal emergency unlock sheet.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LockButton(
     isRunning: Boolean,
@@ -64,6 +72,7 @@ fun LockButton(
     onLockedShortTap: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -90,16 +99,27 @@ fun LockButton(
         label = "btn_shape_corners"
     )
 
-    val containerColor = when {
-        isLocked -> MaterialTheme.colorScheme.surfaceVariant
-        isRunning -> MaterialTheme.colorScheme.errorContainer
-        else -> MaterialTheme.colorScheme.primaryContainer
-    }
-    val contentColor = when {
-        isLocked -> MaterialTheme.colorScheme.onSurfaceVariant
-        isRunning -> MaterialTheme.colorScheme.onErrorContainer
-        else -> MaterialTheme.colorScheme.onPrimaryContainer
-    }
+    val colorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            isLocked -> MaterialTheme.colorScheme.surfaceVariant
+            isRunning -> MaterialTheme.colorScheme.errorContainer
+            else -> MaterialTheme.colorScheme.primaryContainer
+        },
+        animationSpec = colorSpec,
+        label = "lock_btn_container_color",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            isLocked -> MaterialTheme.colorScheme.onSurfaceVariant
+            isRunning -> MaterialTheme.colorScheme.onErrorContainer
+            else -> MaterialTheme.colorScheme.onPrimaryContainer
+        },
+        animationSpec = colorSpec,
+        label = "lock_btn_content_color",
+    )
+
+    val shakeOffsetX = remember { Animatable(0f) }
 
     val currentOnRevealSlider by rememberUpdatedState(onRevealSlider)
     val currentOnLockedShortTap by rememberUpdatedState(onLockedShortTap)
@@ -127,6 +147,17 @@ fun LockButton(
 
                 if (!revealed && up != null && elapsed < 500L) {
                     currentOnLockedShortTap?.invoke()
+                    scope.launch {
+                        val amplitudePx = with(density) { 10.dp.toPx() }
+                        val shakeSpec = spring<Float>(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessHigh,
+                        )
+                        shakeOffsetX.animateTo(-amplitudePx, shakeSpec)
+                        shakeOffsetX.animateTo(amplitudePx * 0.8f, shakeSpec)
+                        shakeOffsetX.animateTo(-amplitudePx * 0.5f, shakeSpec)
+                        shakeOffsetX.animateTo(0f, shakeSpec)
+                    }
                 }
             }
         }
@@ -142,6 +173,7 @@ fun LockButton(
         shape = RoundedCornerShape(percent = cornerPercent),
         modifier = modifier
             .then(pointerModifier)
+            .graphicsLayer { translationX = shakeOffsetX.value }
             .scale(scale),
         icon = {
             AnimatedContent(
