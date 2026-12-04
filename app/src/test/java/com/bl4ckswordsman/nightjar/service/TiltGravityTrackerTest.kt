@@ -81,4 +81,17 @@ class TiltGravityTrackerTest {
         assertTrue("Expected positive tilt in ROTATION_90", tracker.tilt > 0.5f)
         assertTrue("Expected negative gravityAngleRad in ROTATION_90", tracker.gravityAngleRad < -0.4f)
     }
+
+    @Test
+    fun `seedOnFirstSample suppresses initial linearAccel transient and re-seeds on reset`() {
+        val tracker = TiltGravityTracker(seedOnFirstSample = true)
+        tracker.update(x = 9.8f, y = 0f)
+        assertEquals(0f, tracker.linearAccelX, 0.001f)
+        assertEquals(0f, tracker.linearAccelY, 0.001f)
+
+        tracker.reset()
+        tracker.update(x = -9.8f, y = 0f)
+        assertEquals(0f, tracker.linearAccelX, 0.001f)
+        assertEquals(0f, tracker.linearAccelY, 0.001f)
+    }
 }

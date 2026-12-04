@@ -90,13 +90,15 @@ fun SunsetAnimationPreviewDialog(
     val currentGravityAngleRadState = remember { mutableFloatStateOf(0f) }
     val currentRawAccelXState = remember { mutableFloatStateOf(0f) }
     val currentRawAccelYState = remember { mutableFloatStateOf(9.8f) }
+    val currentLinearAccelXState = remember { mutableFloatStateOf(0f) }
+    val currentLinearAccelYState = remember { mutableFloatStateOf(0f) }
     var previewAnimation by rememberSaveable { mutableStateOf(initialAnimation) }
 
     // Accelerometer sensor lifecycle bound strictly to preview visibility
     DisposableEffect(sensorManager, accelerometer) {
         if (sensorManager == null || accelerometer == null) return@DisposableEffect onDispose {}
 
-        val tracker = TiltGravityTracker()
+        val tracker = TiltGravityTracker(seedOnFirstSample = true)
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent?) {
@@ -107,6 +109,8 @@ fun SunsetAnimationPreviewDialog(
                 currentGravityAngleRadState.floatValue = tracker.gravityAngleRad
                 currentRawAccelXState.floatValue = tracker.rawAccelX
                 currentRawAccelYState.floatValue = tracker.rawAccelY
+                currentLinearAccelXState.floatValue = tracker.linearAccelX
+                currentLinearAccelYState.floatValue = tracker.linearAccelY
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -165,6 +169,18 @@ fun SunsetAnimationPreviewDialog(
                         gravityAngleRad = { currentGravityAngleRadState.floatValue },
                         rawAccelX = { currentRawAccelXState.floatValue },
                         rawAccelY = { currentRawAccelYState.floatValue },
+                        startedAtMillis = loopStartedAtMillis
+                    )
+                }
+                SunsetAnimation.AURORA -> {
+                    AuroraOverlay(
+                        remainingSeconds = remainingSeconds,
+                        totalSeconds = totalSeconds,
+                        gravityAngleRad = { currentGravityAngleRadState.floatValue },
+                        rawAccelX = { currentRawAccelXState.floatValue },
+                        rawAccelY = { currentRawAccelYState.floatValue },
+                        linearAccelX = { currentLinearAccelXState.floatValue },
+                        linearAccelY = { currentLinearAccelYState.floatValue },
                         startedAtMillis = loopStartedAtMillis
                     )
                 }
@@ -301,13 +317,7 @@ fun SunsetAnimationPreviewDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf(
-                        SunsetAnimation.FLUID_LIQUID,
-                        SunsetAnimation.MATERIAL_SHAPES,
-                        SunsetAnimation.SNOWFLAKES,
-                        SunsetAnimation.CLASSIC_WAVE,
-                        SunsetAnimation.OFF
-                    ).forEach { anim ->
+                    (SunsetAnimationDisplayOrder + SunsetAnimation.OFF).forEach { anim ->
                         val isSelected = previewAnimation == anim
                         FilterChip(
                             selected = isSelected,

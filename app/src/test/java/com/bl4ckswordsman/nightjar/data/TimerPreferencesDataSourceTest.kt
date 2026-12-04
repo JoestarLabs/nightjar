@@ -156,6 +156,11 @@ class TimerPreferencesDataSourceTest {
         prefs = dataSource.preferences.first()
         assertEquals(SunsetAnimation.SNOWFLAKES, prefs.sunsetAnimation)
         assertTrue(prefs.sunsetModeEnabled)
+
+        dataSource.saveSunsetAnimation(SunsetAnimation.AURORA)
+        prefs = dataSource.preferences.first()
+        assertEquals(SunsetAnimation.AURORA, prefs.sunsetAnimation)
+        assertTrue(prefs.sunsetModeEnabled)
     }
 
     @Test
