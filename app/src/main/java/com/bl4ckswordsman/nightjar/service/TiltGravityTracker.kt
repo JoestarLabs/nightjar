@@ -8,7 +8,10 @@ import kotlin.math.hypot
  * Low-pass accelerometer filter producing normalized lateral tilt and 360° gravity angle
  * in the active display's coordinate frame.
  */
-class TiltGravityTracker {
+class TiltGravityTracker(
+    private val seedOnFirstSample: Boolean = false,
+) {
+    private var initialized = !seedOnFirstSample
     private var filteredGx = 0f
     private var filteredGy = 9.8f
 
@@ -34,6 +37,7 @@ class TiltGravityTracker {
      * Resets filter and output states to an upright display baseline `(0f, 9.8f)`.
      */
     fun reset() {
+        initialized = !seedOnFirstSample
         filteredGx = 0f
         filteredGy = 9.8f
         tilt = 0f
@@ -60,8 +64,14 @@ class TiltGravityTracker {
         rawAccelX = displayX.coerceIn(-MAX_RAW_ACCEL, MAX_RAW_ACCEL)
         rawAccelY = displayY.coerceIn(-MAX_RAW_ACCEL, MAX_RAW_ACCEL)
 
-        filteredGx = filteredGx * FILTER_PREVIOUS_WEIGHT + displayX * FILTER_SAMPLE_WEIGHT
-        filteredGy = filteredGy * FILTER_PREVIOUS_WEIGHT + displayY * FILTER_SAMPLE_WEIGHT
+        if (!initialized) {
+            filteredGx = displayX
+            filteredGy = displayY
+            initialized = true
+        } else {
+            filteredGx = filteredGx * FILTER_PREVIOUS_WEIGHT + displayX * FILTER_SAMPLE_WEIGHT
+            filteredGy = filteredGy * FILTER_PREVIOUS_WEIGHT + displayY * FILTER_SAMPLE_WEIGHT
+        }
 
         linearAccelX = displayX - filteredGx
         linearAccelY = displayY - filteredGy
