@@ -24,7 +24,10 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
     uniform float uSubstorm;
     uniform float uLean;
     uniform float uEdgeY;
+    uniform float uWindDrift;
     uniform float2 uParallax;
+    uniform float4 uStage; // (colorSat, breakup, corona, skyDepth)
+    uniform half3 uMilky;
     uniform half3 uGreen;
     uniform half3 uCrimson;
     uniform half3 uViolet;
@@ -63,13 +66,21 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
     }
 
     half4 main(float2 frag) {
+        float resX = max(uResolution.x, 1.0);
         float resY = max(uResolution.y, 1.0);
         float2 uv = frag / resY;
         float skyT = clamp(frag.y / resY, 0.0, 1.0);
+        float aspect = resX / resY;
+        float xNorm = uv.x - 0.5 * aspect;
+
+        float colorSat = uStage.x;
+        float breakup = uStage.y;
+        float coronaW = uStage.z;
+        float skyDepth = uStage.w;
 
         // 1. Darkening night sky gradient
         half3 skyCol = mix(uSkyTop, uSkyBottom, half(skyT));
-        float skyAlpha = mix(0.85, 0.35, skyT) * smoothstep(0.0, 0.72, uProgress);
+        float skyAlpha = mix(0.85, 0.35, skyT) * skyDepth;
 
         // 2. Twinkling starfield (0.2x depth parallax)
         float2 starGrid = (uv + uParallax * 0.025) * 34.0;
@@ -86,52 +97,79 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
             starCol = half3(0.88, 0.94, 1.0) * half(glow);
         }
 
-        // 3. Layered aurora curtains
+        // 3. Layered aurora curtains (Stage 1 quiet horizon arc -> Stage 2-3 lively dancing curtains)
         half3 auroraAccum = half3(0.0);
         float layerDenom = max(float($layers - 1), 1.0);
         float climax = smoothstep(0.65, 1.0, uProgress);
+        float arcCurve = 0.065 * (xNorm * xNorm) * (1.0 - breakup * 0.65);
 
         for (int i = 0; i < $layers; i++) {
             float fi = float(i);
-            float depth = 0.5 + 0.5 * (fi / layerDenom);
+            float depth = 0.45 + 0.55 * (fi / layerDenom);
 
             float2 q = uv + uParallax * (0.06 * depth);
             q.x += (q.y - 0.25) * uLean;
 
             float fold = auroraFold(
-                q.x * (4.2 + fi * 1.45) + fi * 2.7,
-                uTime * (0.28 + fi * 0.07) + fi * 1.9
+                q.x * (3.6 + fi * 1.4) + fi * 2.7 + uWindDrift * (0.5 + 0.35 * fi),
+                uTime * (0.26 + fi * 0.07) + fi * 1.9
             );
-            float edge = uEdgeY + 0.11 * fold + (fi - 0.5 * layerDenom) * 0.055;
+            float foldAmp = mix(0.028, 0.115, breakup);
+            float edge = uEdgeY - arcCurve + foldAmp * fold + (fi - 0.5 * layerDenom) * 0.055;
             float d = edge - q.y;
 
-            // Sharp lower edge, soft upward fade that stretches in climax
-            float stretch = mix(7.5, 4.4, climax);
-            float body = exp(-max(d, 0.0) * stretch) * smoothstep(-0.026, 0.010, d);
-
-            // Vertical ray striations
-            float rays = auroraRays(
-                q.x + fi * 0.37,
+            // Subtle upward perspective convergence + per-column height pulsing
+            float qRayX = (q.x - 0.5 * aspect) * (1.0 + max(d, 0.0) * 0.45 * breakup) + 0.5 * aspect;
+            float rayMod = auroraRays(
+                qRayX + fi * 0.37,
                 uTime * (0.75 + fi * 0.15) + fi * 2.0,
                 fold
             );
+            float rays = mix(0.92, rayMod, breakup);
 
-            // Natural altitude palette: green base -> crimson top, violet/pink lower fringe
+            // Sharp lower edge, lively vertical ray stretch modulated by ray intensity
+            float stretch = mix(mix(12.0, 7.2, breakup), 4.2, climax) * (1.05 - 0.22 * rays * breakup);
+            float body = exp(-max(d, 0.0) * stretch) * smoothstep(-0.026, 0.010, d);
+
+            // Sideways-traveling energy pulse along each curtain
+            float travelPulse = 0.78 + 0.22 * sin(q.x * 7.5 - uTime * (1.6 + uSubstorm * 2.2) + fi * 2.1 + fold * 2.5);
+
+            // Natural palette: milky horizon arc -> vivid green + pink/violet lower fringe -> crimson top
             float heightNorm = clamp(d * 3.0, 0.0, 1.0);
-            half3 curCol = mix(
+            half3 vividCol = mix(
                 uGreen,
                 uCrimson,
                 half(smoothstep(0.26, 0.90, heightNorm + climax * 0.28))
             );
             float fringe = exp(-abs(d) * 48.0);
-            curCol = mix(curCol, uViolet, half(fringe * (0.55 + climax * 0.25)));
+            vividCol = mix(vividCol, uViolet, half(fringe * (0.55 + climax * 0.25)));
+            half3 curCol = mix(uMilky, vividCol, half(colorSat));
 
             // Substorm horizontal flare wave
             float waveX = fract(uTime * 0.42 + fi * 0.31) * 1.4 - 0.2;
             float flareDx = (q.x - waveX) * 3.2;
             float flare = uSubstorm * exp(-(flareDx * flareDx)) * 1.25;
 
-            auroraAccum += curCol * half(body * rays * (0.52 + flare) * uIntensity);
+            auroraAccum += curCol * half(body * rays * travelPulse * (0.52 + flare) * uIntensity);
+        }
+
+        // 4. Stage 4: Swirling overhead corona (coherent uniform branch: zero cost before climax)
+        if (coronaW > 0.001) {
+            float2 zenith = float2(0.5 * aspect, 0.24) + uParallax * 0.08;
+            float2 rel = uv - zenith;
+            float r = length(rel);
+            float theta = atan(rel.y, rel.x);
+
+            float swirl = theta + r * 1.15 - uTime * 0.35 + uWindDrift * 0.35;
+            float beam1 = 0.5 + 0.5 * sin(swirl * 6.0 + sin(swirl * 2.0 + uTime * 0.8) * 0.5);
+            float beam2 = 0.5 + 0.5 * sin(swirl * 11.0 - uTime * 1.1 + 1.7);
+            float beams = beam1 * 0.62 + beam2 * 0.38;
+
+            // Hollow magnetic zenith center + soft radial falloff
+            float ring = smoothstep(0.02, 0.16, r) * exp(-r * 2.9);
+            half3 coronaCol = mix(uGreen, uCrimson, half(smoothstep(0.10, 0.45, r)));
+
+            auroraAccum += coronaCol * half(ring * (0.35 + 0.65 * beams * beams) * coronaW * 0.48);
         }
 
         // Tone-map accumulated aurora so overlapping curtains stay luminous without clipping harshly
@@ -167,8 +205,14 @@ internal class AuroraShaderHolder(
         substorm: Float,
         lean: Float,
         edgeY: Float,
+        windDrift: Float,
         parallaxX: Float,
         parallaxY: Float,
+        colorSat: Float,
+        breakup: Float,
+        corona: Float,
+        skyDepth: Float,
+        milky: Color,
         green: Color,
         crimson: Color,
         violet: Color,
@@ -182,7 +226,10 @@ internal class AuroraShaderHolder(
         shader.setFloatUniform("uSubstorm", substorm)
         shader.setFloatUniform("uLean", lean)
         shader.setFloatUniform("uEdgeY", edgeY)
+        shader.setFloatUniform("uWindDrift", windDrift)
         shader.setFloatUniform("uParallax", parallaxX, parallaxY)
+        shader.setFloatUniform("uStage", colorSat, breakup, corona, skyDepth)
+        shader.setFloatUniform("uMilky", milky.red, milky.green, milky.blue)
         shader.setFloatUniform("uGreen", green.red, green.green, green.blue)
         shader.setFloatUniform("uCrimson", crimson.red, crimson.green, crimson.blue)
         shader.setFloatUniform("uViolet", violet.red, violet.green, violet.blue)

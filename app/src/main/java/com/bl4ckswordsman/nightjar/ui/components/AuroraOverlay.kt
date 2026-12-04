@@ -21,8 +21,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import com.bl4ckswordsman.nightjar.ui.components.aurora.AuroraDynamics
+import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraBreakup
+import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraColorSat
+import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraCorona
 import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraEdgeY
 import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraIntensity
+import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraSkyDepth
 import com.bl4ckswordsman.nightjar.ui.components.aurora.rememberAuroraShaderHolder
 import com.bl4ckswordsman.nightjar.ui.effects.EffectsQuality
 import com.bl4ckswordsman.nightjar.ui.effects.EffectsQualityController
@@ -39,6 +43,7 @@ private object AuroraTuning {
     const val WATCHDOG_SUSTAINED_SEC = 1.5f
 
     // Natural aurora borealis palette
+    val MILKY = Color(0xFFC2D6DB)
     val GREEN = Color(0xFF2EFF9E)
     val CRIMSON = Color(0xFFE03A6E)
     val VIOLET = Color(0xFFB35CFF)
@@ -182,8 +187,14 @@ fun AuroraOverlay(
                             substorm = dynamics.substorm,
                             lean = dynamics.lean,
                             edgeY = auroraEdgeY(progress),
+                            windDrift = dynamics.windDrift,
                             parallaxX = dynamics.parallaxX,
                             parallaxY = dynamics.parallaxY,
+                            colorSat = auroraColorSat(progress),
+                            breakup = auroraBreakup(progress),
+                            corona = auroraCorona(progress, dynamics.substorm),
+                            skyDepth = auroraSkyDepth(progress),
+                            milky = AuroraTuning.MILKY,
                             green = AuroraTuning.GREEN,
                             crimson = AuroraTuning.CRIMSON,
                             violet = AuroraTuning.VIOLET,

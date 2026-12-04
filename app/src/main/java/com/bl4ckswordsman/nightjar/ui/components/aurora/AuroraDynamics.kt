@@ -20,6 +20,8 @@ internal class AuroraDynamics {
         private set
     var substorm: Float = 0f
         private set
+    var windDrift: Float = 0f
+        private set
     var time: Float = 0f
         private set
 
@@ -55,6 +57,10 @@ internal class AuroraDynamics {
         parallaxX += vx * dt
         parallaxY += vy * dt
 
+        // Damped lateral wind-gust billow driven by tilt velocity
+        windDrift = (windDrift * exp(-dt * WIND_DRIFT_DECAY) + vx * dt * WIND_DRIFT_GAIN)
+            .coerceIn(-MAX_WIND_DRIFT, MAX_WIND_DRIFT)
+
         // 2. Wrap-safe gravity-aligned ray lean, bounded to +-MAX_LEAN_RAD
         var angleDiff = (gravityAngleRad - smoothedGravityRad) % TWO_PI
         if (angleDiff > PI_F) angleDiff -= TWO_PI
@@ -88,6 +94,7 @@ internal class AuroraDynamics {
         smoothedGravityRad = 0f
         lean = 0f
         substorm = 0f
+        windDrift = 0f
         cooldownRemaining = 0f
         time = 0f
     }
@@ -100,6 +107,9 @@ internal class AuroraDynamics {
         const val SPRING_ZETA = 0.75f
         const val SPRING_K = SPRING_OMEGA * SPRING_OMEGA
         const val SPRING_C = 2f * SPRING_ZETA * SPRING_OMEGA
+        const val WIND_DRIFT_DECAY = 2.4f
+        const val WIND_DRIFT_GAIN = 0.45f
+        const val MAX_WIND_DRIFT = 0.65f
         const val LEAN_SMOOTH_RATE = 8f
         const val MAX_LEAN_RAD = 0.35f
         const val SHAKE_THRESHOLD_MPS2 = 6.0f
@@ -109,6 +119,11 @@ internal class AuroraDynamics {
         private const val PI_F = PI.toFloat()
         private const val TWO_PI = 2f * PI_F
     }
+}
+
+private fun smoothstep01(edge0: Float, edge1: Float, x: Float): Float {
+    val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
 }
 
 /**
@@ -129,3 +144,23 @@ internal fun auroraEdgeY(progress: Float): Float {
     val smooth = p * p * (3f - 2f * p)
     return 0.15f + 0.45f * smooth
 }
+
+/** Color saturation from milky-gray horizon arc (`0f`) to vivid green/pink/crimson (`1f`). */
+internal fun auroraColorSat(progress: Float): Float =
+    smoothstep01(0.10f, 0.42f, progress.coerceIn(0f, 1f))
+
+/** Curtain breakup from quiet smooth arc (`0f`) to lively vertical rays and rippling folds (`1f`). */
+internal fun auroraBreakup(progress: Float): Float =
+    smoothstep01(0.16f, 0.62f, progress.coerceIn(0f, 1f))
+
+/** Overhead swirling corona weight (`[0f, 1f]`) blooming in the final climax. */
+internal fun auroraCorona(progress: Float, substorm: Float): Float {
+    val p = progress.coerceIn(0f, 1f)
+    val base = smoothstep01(0.74f, 0.98f, p)
+    val flareBoost = substorm.coerceIn(0f, 1f) * 0.25f * smoothstep01(0.45f, 0.75f, p)
+    return (base + flareBoost).coerceIn(0f, 1f)
+}
+
+/** Night-sky darkening ramp (`[0f, 1f]`). */
+internal fun auroraSkyDepth(progress: Float): Float =
+    smoothstep01(0.0f, 0.72f, progress.coerceIn(0f, 1f))

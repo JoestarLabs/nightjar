@@ -148,4 +148,34 @@ class AuroraDynamicsTest {
         assertEquals(0.60f, auroraEdgeY(1f), 1e-5f)
         assertTrue(auroraIntensity(1f, 1f) > auroraIntensity(1f, 0f))
     }
+
+    @Test
+    fun fourStageCurvesProgressMonotonicallyAndRespectStageBoundaries() {
+        // Stage 1 (p=0.05): quiet milky horizon arc, zero breakup, zero corona
+        assertEquals(0f, auroraColorSat(0.05f), 1e-5f)
+        assertEquals(0f, auroraBreakup(0.05f), 1e-5f)
+        assertEquals(0f, auroraCorona(0.05f, 0f), 1e-5f)
+
+        // Stage 2-3 (p=0.50): vivid color saturation and active breakup, no corona at rest
+        assertEquals(1f, auroraColorSat(0.50f), 1e-5f)
+        assertTrue(auroraBreakup(0.50f) > 0.7f)
+        assertEquals(0f, auroraCorona(0.50f, 0f), 1e-5f)
+
+        // Stage 4 (p=1.0): full corona held right to lock
+        assertEquals(1f, auroraCorona(1.0f, 0f), 1e-5f)
+        assertEquals(1f, auroraSkyDepth(1.0f), 1e-5f)
+    }
+
+    @Test
+    fun windDriftRespondsToTiltVelocityAndResetsCleanly() {
+        val dynamics = AuroraDynamics()
+        repeat(15) {
+            dynamics.step(1f / 60f, 0.5f, rawAx = 9.8f, rawAy = 9.8f, 0f, 0f, 0f)
+        }
+        assertTrue("Expected positive windDrift when tilting right", dynamics.windDrift > 0.05f)
+        assertTrue(abs(dynamics.windDrift) <= AuroraDynamics.MAX_WIND_DRIFT + 1e-5f)
+
+        dynamics.reset()
+        assertEquals(0f, dynamics.windDrift, 0f)
+    }
 }
