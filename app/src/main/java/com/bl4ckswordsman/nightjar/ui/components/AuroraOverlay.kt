@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.Constraints
 import com.bl4ckswordsman.nightjar.ui.components.aurora.AuroraDynamics
 import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraBreakup
 import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraColorSat
-import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraCorona
 import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraEdgeY
 import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraIntensity
 import com.bl4ckswordsman.nightjar.ui.components.aurora.auroraSkyDepth
@@ -192,7 +191,6 @@ fun AuroraOverlay(
                             parallaxY = dynamics.parallaxY,
                             colorSat = auroraColorSat(progress),
                             breakup = auroraBreakup(progress),
-                            corona = auroraCorona(progress, dynamics.substorm),
                             skyDepth = auroraSkyDepth(progress),
                             milky = AuroraTuning.MILKY,
                             green = AuroraTuning.GREEN,
