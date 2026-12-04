@@ -24,6 +24,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.bl4ckswordsman.nightjar.data.SunsetAnimation
+import com.bl4ckswordsman.nightjar.ui.components.AuroraOverlay
 import com.bl4ckswordsman.nightjar.ui.components.FluidLiquidOverlay
 import com.bl4ckswordsman.nightjar.ui.components.MaterialShapesOverlay
 import com.bl4ckswordsman.nightjar.ui.components.RisingWaveOverlay
@@ -189,6 +190,18 @@ class ComposeOverlayManager(private val context: Context) {
                             SnowflakesOverlay(
                                 remainingSeconds = remainingSecondsState.longValue,
                                 totalSeconds = totalSecondsState.longValue,
+                                startedAtMillis = startedAtMillisState.longValue.takeIf { it > 0L }
+                            )
+                        }
+                        SunsetAnimation.AURORA -> {
+                            AuroraOverlay(
+                                remainingSeconds = remainingSecondsState.longValue,
+                                totalSeconds = totalSecondsState.longValue,
+                                gravityAngleRad = { gravityAngleRadState.floatValue },
+                                rawAccelX = { rawAccelXState.floatValue },
+                                rawAccelY = { rawAccelYState.floatValue },
+                                linearAccelX = { linearAccelXState.floatValue },
+                                linearAccelY = { linearAccelYState.floatValue },
                                 startedAtMillis = startedAtMillisState.longValue.takeIf { it > 0L }
                             )
                         }

@@ -80,6 +80,7 @@ import com.bl4ckswordsman.nightjar.data.SunsetAnimation
 import com.bl4ckswordsman.nightjar.data.TimerState
 import com.bl4ckswordsman.nightjar.receiver.LockDeviceAdminReceiver
 import com.bl4ckswordsman.nightjar.ui.components.SunsetAnimationPreviewDialog
+import com.bl4ckswordsman.nightjar.ui.components.SunsetAnimationDisplayOrder
 import com.bl4ckswordsman.nightjar.ui.components.labelRes
 import com.bl4ckswordsman.nightjar.util.DebugInfoFormatter
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
@@ -338,12 +339,7 @@ fun SettingsScreen(
                                     enabled = !timerIsRunning,
                                     onExpandedChange = { isAnimationMenuExpanded = it }
                                 ) {
-                                    listOf(
-                                        SunsetAnimation.FLUID_LIQUID,
-                                        SunsetAnimation.MATERIAL_SHAPES,
-                                        SunsetAnimation.SNOWFLAKES,
-                                        SunsetAnimation.CLASSIC_WAVE,
-                                    ).forEach { anim ->
+                                    SunsetAnimationDisplayOrder.forEach { anim ->
                                         DropdownMenuItem(
                                             text = { Text(stringResource(anim.labelRes())) },
                                             onClick = {
