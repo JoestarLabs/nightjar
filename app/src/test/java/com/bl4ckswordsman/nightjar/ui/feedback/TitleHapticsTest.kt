@@ -32,9 +32,17 @@ class TitleHapticsTest {
         assertNull(stillMax.event)
         assertTrue(stillMax.hitLimit)
 
-        // Moving slightly inside (within 8f rearm band) keeps hitLimit=true
+        // Moving slightly inside (within 8f rearm band) keeps hitLimit=true and returning to max stays suppressed
         val nearMax = titleStretchHapticFor(prevWidth = 150f, nextWidth = 145f, hitLimit = true)
         assertTrue(nearMax.hitLimit)
+        val backToMax = titleStretchHapticFor(prevWidth = 145f, nextWidth = 150f, hitLimit = nearMax.hitLimit)
+        assertNull(backToMax.event)
+        assertTrue(backToMax.hitLimit)
+
+        // Traversing straight from max (150f) to opposite limit (25f) emits TitleStretchLimit
+        val oppositeLimit = titleStretchHapticFor(prevWidth = 150f, nextWidth = 25f, hitLimit = true)
+        assertEquals(HapticEvent.TitleStretchLimit, oppositeLimit.event)
+        assertTrue(oppositeLimit.hitLimit)
 
         // Moving past rearm band (<= 142f) clears hitLimit
         val rearmed = titleStretchHapticFor(prevWidth = 145f, nextWidth = 141f, hitLimit = true)
