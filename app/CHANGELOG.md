@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.0.8](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.7...nightjar-v0.0.8) (2026-12-04)
+
+
+### Features
+
+* **dial:** animate start fill and wave-in with context-aware exits ([4b50d5c](https://github.com/JoestarLabs/nightjar/commit/4b50d5c94c6d9d2b4da4419afb9aa78b33f0d6f5))
+* **haptics:** add native haptic event layer and wire interactions ([98cb6f0](https://github.com/JoestarLabs/nightjar/commit/98cb6f05bf108ec33901aa1a399e1dd2f8d799f1))
+* **overlay:** add haptic cue when sunset warning appears ([d07d890](https://github.com/JoestarLabs/nightjar/commit/d07d890a1abdd6ae538e1e6f6e111693300c39e3))
+* **title:** add native press, hold, and stretch haptics to AnimatedAppTitle ([750bc61](https://github.com/JoestarLabs/nightjar/commit/750bc616f3dce0915acae009293ba79a0fd14384))
+* **ui:** add locked button shake and smooth color morph on LockButton ([724e04a](https://github.com/JoestarLabs/nightjar/commit/724e04a78d541eb38aefa88606c9964ab1af2acb))
+
+
+### Bug Fixes
+
+* address CodeRabbit review findings on dial lifecycle, detents, and picker haptics ([1a53caa](https://github.com/JoestarLabs/nightjar/commit/1a53caa042b1ba29d403df9bf9979a97a13407cf))
+* **dial:** restore expressive spring bounce in commitment mode and finish regrow ([c625f32](https://github.com/JoestarLabs/nightjar/commit/c625f329ce41c9fba29cdcfe7855ffa47c1b404e))
+* **title:** emit TitleStretchLimit when dragging directly to opposite bound ([f36f545](https://github.com/JoestarLabs/nightjar/commit/f36f545c93f481d4b7529ca4f9e3c98b483d18b2))
+
 ## [0.0.7](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.6...nightjar-v0.0.7) (2026-11-24)
 
 
