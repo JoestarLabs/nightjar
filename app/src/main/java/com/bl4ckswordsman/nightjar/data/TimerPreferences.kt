@@ -42,7 +42,8 @@ enum class SunsetAnimation(val id: String) {
     FLUID_LIQUID("fluid_liquid"),
     CLASSIC_WAVE("classic_wave"),
     MATERIAL_SHAPES("material_shapes"),
-    SNOWFLAKES("snowflakes");
+    SNOWFLAKES("snowflakes"),
+    AURORA("aurora");
 
     companion object {
         /** Resolves a [SunsetAnimation] matching [id] case-insensitively, defaulting to [FLUID_LIQUID]. */

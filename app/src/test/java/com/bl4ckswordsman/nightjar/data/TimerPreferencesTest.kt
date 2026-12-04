@@ -29,6 +29,8 @@ class TimerPreferencesTest {
         assertEquals(SunsetAnimation.CLASSIC_WAVE, SunsetAnimation.fromId("classic_wave"))
         assertEquals(SunsetAnimation.MATERIAL_SHAPES, SunsetAnimation.fromId("material_shapes"))
         assertEquals(SunsetAnimation.SNOWFLAKES, SunsetAnimation.fromId("snowflakes"))
+        assertEquals(SunsetAnimation.AURORA, SunsetAnimation.fromId("aurora"))
+        assertEquals(SunsetAnimation.AURORA, SunsetAnimation.fromId("AURORA"))
         assertEquals(SunsetAnimation.FLUID_LIQUID, SunsetAnimation.fromId("unknown_value"))
         assertEquals(SunsetAnimation.FLUID_LIQUID, SunsetAnimation.fromId(null))
     }

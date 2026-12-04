@@ -93,6 +93,7 @@
     <string name="settings_sunset_animation_classic_wave">Classic wave</string>
     <string name="settings_sunset_animation_material_shapes">Material shapes</string>
     <string name="settings_sunset_animation_snowflakes">Snowflakes</string>
+    <string name="settings_sunset_animation_aurora">Aurora</string>
     <string name="settings_sunset_animation_off">Off</string>
     <string name="settings_sunset_animation_preview">Preview</string>
     <string name="settings_sunset_animation_preview_cd">Preview sunset warning animation</string>

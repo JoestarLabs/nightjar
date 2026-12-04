@@ -93,6 +93,7 @@
     <string name="settings_sunset_animation_classic_wave">Klassisk våg</string>
     <string name="settings_sunset_animation_material_shapes">Materialformer</string>
     <string name="settings_sunset_animation_snowflakes">Snöflingor</string>
+    <string name="settings_sunset_animation_aurora">Norrsken</string>
     <string name="settings_sunset_animation_off">Av</string>
     <string name="settings_sunset_animation_preview">Förhandsgranska</string>
     <string name="settings_sunset_animation_preview_cd">Förhandsgranska varningsanimation</string>
