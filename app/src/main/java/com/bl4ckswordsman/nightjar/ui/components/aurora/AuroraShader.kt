@@ -37,26 +37,29 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
         return fract(p.x * p.y);
     }
 
-    float vnoise(float2 p) {
-        float2 i = floor(p);
-        float2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        float a = hash21(i);
-        float b = hash21(i + float2(1.0, 0.0));
-        float c = hash21(i + float2(0.0, 1.0));
-        float d = hash21(i + float2(1.0, 1.0));
-        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    // Smooth, grid-free multi-harmonic ribbon fold (C-infinity smooth across all GPUs)
+    float auroraFold(float x, float t) {
+        float w = 0.0;
+        float amp = 0.5;
+        float freq = 1.0;
+        float phase = t;
+        for (int k = 0; k < $octaves; k++) {
+            w += amp * sin(x * freq + phase + 0.55 * sin(x * freq * 0.63 - phase * 0.72));
+            freq *= 2.07;
+            phase = phase * 1.37 + 1.9;
+            amp *= 0.52;
+        }
+        return w;
     }
 
-    float fbm(float2 p) {
-        float v = 0.0;
-        float amp = 0.5;
-        for (int i = 0; i < $octaves; i++) {
-            v += amp * vnoise(p);
-            p = p * 2.03 + float2(17.1, 31.7);
-            amp *= 0.5;
-        }
-        return v;
+    // Smooth, grid-free vertical ray striations
+    float auroraRays(float x, float t, float fold) {
+        float u = x * 18.0 + fold * 2.8;
+        float r1 = 0.5 + 0.5 * sin(u + t * 1.15);
+        float r2 = 0.5 + 0.5 * sin(u * 1.73 - t * 0.85 + 2.1);
+        float r3 = 0.5 + 0.5 * sin(u * 2.89 + t * 1.45 + 4.3);
+        float combined = r1 * 0.50 + r2 * 0.32 + r3 * 0.18;
+        return 0.42 + 0.58 * combined * combined;
     }
 
     half4 main(float2 frag) {
@@ -69,17 +72,17 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
         float skyAlpha = mix(0.85, 0.35, skyT) * smoothstep(0.0, 0.72, uProgress);
 
         // 2. Twinkling starfield (0.2x depth parallax)
-        float2 starGrid = (uv + uParallax * 0.025) * 24.0;
+        float2 starGrid = (uv + uParallax * 0.025) * 34.0;
         float2 cellId = floor(starGrid);
         float2 cellUv = fract(starGrid) - 0.5;
         float starRnd = hash21(cellId);
         float starVisibility = smoothstep(0.08, 0.65, uProgress) * (1.0 - skyT * 0.65);
         half3 starCol = half3(0.0);
-        if (starRnd > 0.80) {
+        if (starRnd > 0.82) {
             float2 starOffset = float2(hash21(cellId + 11.3), hash21(cellId + 29.7)) - 0.5;
             float dist = length(cellUv - starOffset * 0.55);
             float twinkle = 0.55 + 0.45 * sin(uTime * 2.4 + starRnd * 47.0);
-            float glow = smoothstep(0.16, 0.0, dist) * twinkle * starVisibility;
+            float glow = smoothstep(0.085, 0.0, dist) * twinkle * starVisibility;
             starCol = half3(0.88, 0.94, 1.0) * half(glow);
         }
 
@@ -95,31 +98,32 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
             float2 q = uv + uParallax * (0.06 * depth);
             q.x += (q.y - 0.25) * uLean;
 
-            float fold = fbm(float2(
-                q.x * (1.45 + fi * 0.42) + fi * 7.3 + uTime * (0.075 + fi * 0.02),
-                uTime * 0.11 + fi * 3.1
-            ));
-            float edge = uEdgeY + 0.18 * (fold - 0.5) + (fi - 0.5 * layerDenom) * 0.055;
+            float fold = auroraFold(
+                q.x * (4.2 + fi * 1.45) + fi * 2.7,
+                uTime * (0.28 + fi * 0.07) + fi * 1.9
+            );
+            float edge = uEdgeY + 0.11 * fold + (fi - 0.5 * layerDenom) * 0.055;
             float d = edge - q.y;
 
             // Sharp lower edge, soft upward fade that stretches in climax
-            float stretch = mix(7.8, 4.6, climax);
-            float body = exp(-max(d, 0.0) * stretch) * smoothstep(-0.024, 0.008, d);
+            float stretch = mix(7.5, 4.4, climax);
+            float body = exp(-max(d, 0.0) * stretch) * smoothstep(-0.026, 0.010, d);
 
             // Vertical ray striations
-            float rays = 0.52 + 0.48 * vnoise(float2(
-                q.x * 32.0 + fold * 5.2 + fi * 11.0,
-                uTime * 0.85 + fi * 2.0
-            ));
+            float rays = auroraRays(
+                q.x + fi * 0.37,
+                uTime * (0.75 + fi * 0.15) + fi * 2.0,
+                fold
+            );
 
             // Natural altitude palette: green base -> crimson top, violet/pink lower fringe
             float heightNorm = clamp(d * 3.0, 0.0, 1.0);
             half3 curCol = mix(
                 uGreen,
                 uCrimson,
-                half(smoothstep(0.28, 0.92, heightNorm + climax * 0.28))
+                half(smoothstep(0.26, 0.90, heightNorm + climax * 0.28))
             );
-            float fringe = exp(-abs(d) * 52.0);
+            float fringe = exp(-abs(d) * 48.0);
             curCol = mix(curCol, uViolet, half(fringe * (0.55 + climax * 0.25)));
 
             // Substorm horizontal flare wave
@@ -127,7 +131,7 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
             float flareDx = (q.x - waveX) * 3.2;
             float flare = uSubstorm * exp(-(flareDx * flareDx)) * 1.25;
 
-            auroraAccum += curCol * half(body * rays * (0.46 + flare) * uIntensity);
+            auroraAccum += curCol * half(body * rays * (0.52 + flare) * uIntensity);
         }
 
         // Tone-map accumulated aurora so overlapping curtains stay luminous without clipping harshly
