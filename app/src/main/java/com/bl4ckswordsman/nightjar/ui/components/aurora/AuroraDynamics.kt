@@ -153,14 +153,6 @@ internal fun auroraColorSat(progress: Float): Float =
 internal fun auroraBreakup(progress: Float): Float =
     smoothstep01(0.16f, 0.62f, progress.coerceIn(0f, 1f))
 
-/** Overhead swirling corona weight (`[0f, 1f]`) blooming in the final climax. */
-internal fun auroraCorona(progress: Float, substorm: Float): Float {
-    val p = progress.coerceIn(0f, 1f)
-    val base = smoothstep01(0.74f, 0.98f, p)
-    val flareBoost = substorm.coerceIn(0f, 1f) * 0.25f * smoothstep01(0.45f, 0.75f, p)
-    return (base + flareBoost).coerceIn(0f, 1f)
-}
-
 /** Night-sky darkening ramp (`[0f, 1f]`). */
 internal fun auroraSkyDepth(progress: Float): Float =
     smoothstep01(0.0f, 0.72f, progress.coerceIn(0f, 1f))

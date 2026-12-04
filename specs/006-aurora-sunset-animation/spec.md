@@ -15,18 +15,17 @@
 During the sunset warning countdown before the device locks, users who select **Aurora** see a calm, atmospheric northern lights sky build over their screen inspired by a real aurora borealis:
 1. It begins as a faint, milky-gray curved arc near the upper horizon while the screen underneath remains clear.
 2. As the countdown progresses, night falls (a dark navy gradient and twinkling stars fade in) and the quiet arc ignites into vivid oxygen green with a crisp violet/pink lower border, breaking into vertical rays.
-3. Active multi-layered curtains ripple and pulse overhead with subtle upward perspective.
-4. In the final climax, a swirling overhead corona blooms above the countdown and stays vivid right until lock.
+3. Active multi-layered curtains ripple and pulse overhead with subtle upward perspective, intensifying with crimson upper flares right through lock.
 
 **Why this priority**: The visual countdown overlay is the core user-facing feature and must deliver a pleasant, unmistakable warning progression on its own.
 
-**Independent Test**: Select **Aurora** in Settings or the Preview dialog and observe a 10-second countdown loop; verify the milky horizon arc, green/pink ignition, rippling curtains, swirling corona climax, and legible countdown text throughout.
+**Independent Test**: Select **Aurora** in Settings or the Preview dialog and observe a 10-second countdown loop; verify the milky horizon arc, green/pink ignition, rippling curtains, crimson climax, and legible countdown text throughout.
 
 **Acceptance Scenarios**:
 
 1. **Given** Aurora is selected as the sunset warning animation, **When** the sunset warning window begins (`progress ≈ 0`), **Then** the overlay starts nearly transparent with a faint milky-gray curved arc near the top so underlying content remains visible.
 2. **Given** the sunset warning countdown is progressing (`0.2 → 0.8`), **When** time advances, **Then** a dark night sky gradient and twinkling stars fade in while the arc ignites into vivid green/pink/crimson curtains with rippling vertical rays.
-3. **Given** the countdown approaches lock (`0.8 → 1.0`), **When** the final seconds elapse, **Then** a swirling overhead corona blooms and stays luminous right through lock.
+3. **Given** the countdown approaches lock (`0.8 → 1.0`), **When** the final seconds elapse, **Then** the rays stretch upward with subtle perspective convergence and crimson/violet hues intensify right through lock.
 
 ---
 
