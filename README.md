@@ -6,7 +6,7 @@ Nightjar is a Material 3 Expressive lock timer application for Android designed 
 ## Features
 - **Expressive Zen Timer Dial**: A clean, interactive circular dial with a Material 3 Expressive wavy progress ring to adjust and track active countdowns.
 - **Duration Picker Sheet**: A playful, Material 3 bottom sheet for precise hour, minute, and second configurations.
-- **Sunset Warning Suite**: Fullscreen warning overlays (Fluid Liquid, Material Shapes, Snowflakes, and Classic Wave) with live preview and an optional gentle audio chime to alert users before the screen locks.
+- **Sunset Warning Suite**: Fullscreen warning overlays (Fluid Liquid, Aurora, Material Shapes, Snowflakes, and Classic Wave) with live preview and an optional gentle audio chime to alert users before the screen locks.
 - **Commitment Mode & Emergency Unlock**: Prevent canceling active timers prematurely, with a 5-second hold and slide-to-unlock emergency override.
 - **Live Update Notifications**: Ongoing countdown notification with Android 16+ Live Update status-bar chip and 1-minute urgency visual cue.
 - **Collapsing Settings App Bar**: Collapses dynamically on scroll with per-app language selection (English / Svenska).
