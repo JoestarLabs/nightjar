@@ -54,9 +54,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            val releaseSigningConfig = signingConfigs.getByName("release")
             if (System.getenv("SIGNING_KEYSTORE_PATH") != null) {
-                signingConfig = releaseSigningConfig
+                signingConfig = signingConfigs.findByName("release")
             }
         }
     }
