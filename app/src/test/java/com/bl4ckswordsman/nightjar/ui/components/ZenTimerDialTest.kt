@@ -10,11 +10,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import com.bl4ckswordsman.nightjar.service.LockTimerService
 import com.bl4ckswordsman.nightjar.ui.feedback.NightjarHaptics
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import org.junit.Assert.assertEquals
@@ -292,5 +295,68 @@ class ZenTimerDialTest {
         }
         composeTestRule.waitForIdle()
         assertEquals(900L, draggedSeconds)
+    }
+
+    /**
+     * Regression test: verifies that [computeDisplayRemainingSeconds] matches
+     * [LockTimerService.computeCeilingRemainingSeconds] across sub-second and expiry boundaries
+     * so the in-app dial, sunset overlay, and screen lock stay in exact lockstep.
+     */
+    @Test
+    fun computeDisplayRemainingSeconds_matchesServiceCeilingAcrossAllBoundaries() {
+        val totalSeconds = 10L
+        val startedAt = 1_000_000L
+        val endTimeMs = startedAt + totalSeconds * 1_000L
+
+        val samples = listOf(
+            0L to 10L,
+            1L to 10L,
+            500L to 10L,
+            999L to 10L,
+            1_000L to 9L,
+            1_001L to 9L,
+            9_000L to 1L,
+            9_999L to 1L,
+            10_000L to 0L,
+            10_500L to 0L,
+        )
+
+        for ((elapsedMs, expected) in samples) {
+            val dialAndOverlay = computeDisplayRemainingSeconds(totalSeconds, elapsedMs)
+            val service = LockTimerService.computeCeilingRemainingSeconds(endTimeMs, startedAt + elapsedMs)
+            assertEquals("Mismatch at elapsedMs=$elapsedMs", expected, dialAndOverlay)
+            assertEquals("Dial/overlay desynced from service at elapsedMs=$elapsedMs", service, dialAndOverlay)
+        }
+    }
+
+    /**
+     * Regression test: verifies that immediately after starting a 10-second timer, [ZenTimerDial]
+     * displays `00:10` rather than dropping instantly to `00:09`.
+     */
+    @Test
+    fun runningDial_justStarted_displaysFullDurationWithoutImmediateMinusOneSecondDrop() {
+        composeTestRule.mainClock.autoAdvance = false
+        val startedAt = System.currentTimeMillis() - 50L
+        composeTestRule.setContent {
+            NightjarTheme {
+                Box(modifier = Modifier.size(200.dp)) {
+                    ZenTimerDial(
+                        selectedSeconds = 10L,
+                        runningSeconds = 10L,
+                        runningTotalSeconds = 10L,
+                        startedAtMillis = startedAt,
+                        maxSeconds = 3600L,
+                        size = 200.dp,
+                        onSecondsChanged = {},
+                    )
+                }
+            }
+        }
+
+        // Advance frames so the LaunchedEffect withFrameMillis loop runs and updates displaySecondsState
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeByFrame()
+
+        composeTestRule.onNodeWithText("00:10").assertIsDisplayed()
     }
 }
