@@ -53,6 +53,15 @@ internal fun computeRelativeElapsedSeconds(nowMs: Long, anchorMs: Long): Float =
     (nowMs - anchorMs).coerceAtLeast(0L) / 1_000f
 
 /**
+ * Computes ceiling-rounded remaining seconds from [totalSeconds] and [elapsedMs] so the
+ * in-app dial, sunset overlay, and service expiry tick in unison (`1..1000ms -> 1s`, `0ms -> 0s`).
+ */
+internal fun computeDisplayRemainingSeconds(totalSeconds: Long, elapsedMs: Long): Long {
+    val remainingMs = (totalSeconds * 1_000L - elapsedMs.coerceAtLeast(0L)).coerceAtLeast(0L)
+    return if (remainingMs == 0L) 0L else (remainingMs + 999L) / 1_000L
+}
+
+/**
  * Tracks wall-clock progress and remaining seconds at vsync rate when [startedAtMillis] is provided,
  * and falls back cleanly to [remainingSeconds]/[totalSeconds] updates otherwise.
  */
@@ -104,8 +113,7 @@ internal fun rememberSunsetCountdownState(
                 elapsedSeconds.floatValue = elapsedMs / 1_000f
                 continuousProgress.floatValue =
                     (elapsedMs.toFloat() / (totalSeconds * 1_000f)).coerceIn(0f, 1f)
-                val remainingMs = (totalSeconds * 1_000L - elapsedMs).coerceAtLeast(0L)
-                displayRemaining.longValue = if (remainingMs == 0L) 0L else (remainingMs + 999L) / 1_000L
+                displayRemaining.longValue = computeDisplayRemainingSeconds(totalSeconds, elapsedMs)
             }
             if (continuousProgress.floatValue >= 1f) break
         }

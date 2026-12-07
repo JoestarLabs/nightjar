@@ -118,8 +118,8 @@ fun ZenTimerDial(
     val currentEffectsQuality by rememberUpdatedState(effectsQuality)
     val currentExitHint by rememberUpdatedState(exitHint)
 
-    // Wall-clock remaining seconds for the centre text — same floor((end-now)/1000) formula
-    // as the Chronometer, so all three displays tick in unison.
+    // Wall-clock remaining seconds for the centre text — uses the same ceiling rounding
+    // as LockTimerService and SunsetOverlayCommon so all displays tick in unison.
     val displaySecondsState = remember { mutableLongStateOf(runningSeconds ?: selectedSeconds) }
 
     val total = runningTotalSeconds ?: selectedSeconds.takeIf { it > 0L } ?: maxSeconds
@@ -189,7 +189,7 @@ fun ZenTimerDial(
                 val fraction = (elapsed.toFloat() / (total * 1_000f)).coerceIn(0f, 1f)
                 val remaining = 1f - fraction
                 continuousSweep.floatValue = remaining * 360f
-                displaySecondsState.longValue = ((total * 1_000L - elapsed) / 1_000L).coerceAtLeast(0L)
+                displaySecondsState.longValue = computeDisplayRemainingSeconds(total, elapsed)
             }
             if (continuousSweep.floatValue <= 0f) break
         }
