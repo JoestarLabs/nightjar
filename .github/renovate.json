@@ -13,6 +13,8 @@
       "description": "Group Kotlin, Coroutines, and KSP together so compiler and runtime versions stay in lockstep",
       "groupName": "Kotlin & KSP",
       "groupSlug": "kotlin-ksp",
+      "automerge": false,
+      "minimumReleaseAge": "5 days",
       "matchPackageNames": [
         "/^org\\.jetbrains\\.kotlin/",
         "/^org\\.jetbrains\\.kotlinx/",
@@ -23,6 +25,8 @@
       "description": "Group AndroidX and Compose ecosystem dependencies",
       "groupName": "AndroidX & Compose",
       "groupSlug": "androidx-compose",
+      "automerge": false,
+      "minimumReleaseAge": "5 days",
       "matchPackageNames": [
         "/^androidx\\./"
       ]
@@ -31,6 +35,8 @@
       "description": "Group Hilt dependencies",
       "groupName": "Hilt dependencies",
       "groupSlug": "hilt",
+      "automerge": false,
+      "minimumReleaseAge": "5 days",
       "matchPackageNames": [
         "/^com\\.google\\.dagger/",
         "/^androidx\\.hilt/"
