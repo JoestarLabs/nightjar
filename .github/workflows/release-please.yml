@@ -21,6 +21,40 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Checkout repository for versionCode sync
+        if: ${{ !steps.release.outputs.app--release_created }}
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      - name: Sync versionCode on open Release Please PR
+        if: ${{ !steps.release.outputs.app--release_created }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR_BRANCH=$(gh pr list --state open --label "autorelease: pending" --json headRefName --jq '.[0].headRefName // empty')
+          if [ -z "$PR_BRANCH" ]; then
+            echo "No open Release Please PR found."
+            exit 0
+          fi
+
+          git fetch origin "$PR_BRANCH"
+          git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
+
+          python3 .github/scripts/sync-version-code.py --write app/build.gradle.kts
+          if git diff --quiet app/build.gradle.kts; then
+            echo "versionCode is already up to date."
+            exit 0
+          fi
+
+          NEW_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "chore(release): sync versionCode to ${NEW_CODE}"
+          git push origin "HEAD:${PR_BRANCH}"
+
   build-and-release:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
