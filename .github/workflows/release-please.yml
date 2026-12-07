@@ -11,6 +11,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     outputs:
       release_created: ${{ steps.release.outputs.app--release_created }}
       tag_name: ${{ steps.release.outputs.app--tag_name }}
@@ -54,6 +55,7 @@ jobs:
           git add app/build.gradle.kts
           git commit -m "chore(release): sync versionCode to ${NEW_CODE}"
           git push origin "HEAD:${PR_BRANCH}"
+          gh workflow run ci.yml --ref "$PR_BRANCH"
 
   build-and-release:
     needs: release-please
