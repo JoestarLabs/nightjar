@@ -86,7 +86,7 @@ internal fun buildAuroraAgsl(octaves: Int, layers: Int): String = """
         float2 cellId = floor(starGrid);
         float2 cellUv = fract(starGrid) - 0.5;
         float starRnd = hash21(cellId);
-        float starVisibility = smoothstep(0.08, 0.65, uProgress) * (1.0 - skyT * 0.65);
+        float starVisibility = smoothstep(0.03, 0.35, uProgress) * (1.0 - skyT * 0.65);
         half3 starCol = half3(0.0);
         if (starRnd > 0.82) {
             float2 starOffset = float2(hash21(cellId + 11.3), hash21(cellId + 29.7)) - 0.5;

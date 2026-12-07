@@ -139,25 +139,25 @@ class AuroraDynamicsTest {
             val edge = auroraEdgeY(p)
             assertTrue("auroraIntensity decreased at p=$p", intensity >= prevIntensity)
             assertTrue("auroraEdgeY decreased at p=$p", edge >= prevEdge)
-            assertTrue(edge in 0.15f..0.60f)
+            assertTrue(edge in 0.20f..0.64f)
             prevIntensity = intensity
             prevEdge = edge
         }
 
-        assertEquals(0.15f, auroraEdgeY(0f), 1e-5f)
-        assertEquals(0.60f, auroraEdgeY(1f), 1e-5f)
+        assertEquals(0.20f, auroraEdgeY(0f), 1e-5f)
+        assertEquals(0.64f, auroraEdgeY(1f), 1e-5f)
         assertTrue(auroraIntensity(1f, 1f) > auroraIntensity(1f, 0f))
     }
 
     @Test
     fun stageCurvesProgressMonotonicallyAndRespectStageBoundaries() {
-        // Stage 1 (p=0.05): quiet milky horizon arc, zero breakup
-        assertEquals(0f, auroraColorSat(0.05f), 1e-5f)
-        assertEquals(0f, auroraBreakup(0.05f), 1e-5f)
+        // Initial reveal (p=0.02): quiet milky horizon arc, zero breakup
+        assertEquals(0f, auroraColorSat(0.02f), 1e-5f)
+        assertEquals(0f, auroraBreakup(0.02f), 1e-5f)
 
-        // Stage 2-3 (p=0.50): vivid color saturation and active breakup
-        assertEquals(1f, auroraColorSat(0.50f), 1e-5f)
-        assertTrue(auroraBreakup(0.50f) > 0.7f)
+        // Prompt ignition (p=0.35): vivid color saturation and active breakup well before halfway
+        assertEquals(1f, auroraColorSat(0.35f), 1e-5f)
+        assertEquals(1f, auroraBreakup(0.35f), 1e-5f)
 
         // Climax (p=1.0): full saturation, breakup, and night sky depth
         assertEquals(1f, auroraColorSat(1.0f), 1e-5f)
