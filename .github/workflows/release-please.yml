@@ -44,17 +44,17 @@ jobs:
           git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
 
           python3 .github/scripts/sync-version-code.py --write app/build.gradle.kts
-          if git diff --quiet app/build.gradle.kts; then
+          if ! git diff --quiet app/build.gradle.kts; then
+            NEW_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts)
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/build.gradle.kts
+            git commit -m "chore(release): sync versionCode to ${NEW_CODE}"
+            git push origin "HEAD:${PR_BRANCH}"
+          else
             echo "versionCode is already up to date."
-            exit 0
           fi
 
-          NEW_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts)
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/build.gradle.kts
-          git commit -m "chore(release): sync versionCode to ${NEW_CODE}"
-          git push origin "HEAD:${PR_BRANCH}"
           gh workflow run ci.yml --ref "$PR_BRANCH"
 
   build-and-release:
