@@ -7,22 +7,26 @@ This guide walks through submitting **Nightjar** (`com.bl4ckswordsman.nightjar`)
 ## 1. Prerequisites (Before Opening the GitLab MR)
 
 1. **Merge this branch (`feat/fdroid-eligibility`) into `master`.**
-2. **Wait for Release Please** to open/update the release PR (e.g., `nightjar-v0.0.8`), and verify the automated `chore(release): sync versionCode to ...` commit was pushed to that PR branch.
+2. **Wait for Release Please** to open/update the release PR (e.g., `nightjar-v0.0.8`), verify the automated `chore(release): sync versionCode to ...` commit was pushed to that PR branch, and **wait for the triggered `CI` workflow run (`ci.yml`) on the sync commit to pass** before merging.
 3. **Merge the Release Please PR.**
-   * [`.github/workflows/release-please.yml`](../.github/workflows/release-please.yml) will tag `nightjar-v0.0.8`, build an unsigned release APK, sign it with your release keystore, and upload `nightjar-0.0.8.apk` to the GitHub Release.
+   * [`.github/workflows/release-please.yml`](../.github/workflows/release-please.yml) will tag the release, build an unsigned release APK, sign it with your release keystore, and upload `nightjar-<VERSION>.apk` to the GitHub Release.
    * *(Why a new release is required: `nightjar-v0.0.7` was built before `dependenciesInfo` and `vcsInfo` were disabled in `app/build.gradle.kts`.)*
 
 ---
 
 ## 2. Gather the Commit Hash & Signing Key Fingerprint
 
-Download `nightjar-<VERSION>.apk` from your new GitHub Release, then run:
+Download `nightjar-<VERSION>.apk` from your new GitHub Release and set `VERSION` in your shell to the actual released version (for example, `0.0.8`):
+
+```bash
+VERSION="0.0.8" # Replace with the actual version from your GitHub Release
+```
 
 ### A. Verify the APK is F-Droid Clean
 Confirm neither `version-control-info.textproto` nor any `DependencyInfo` artifact is embedded:
 
 ```bash
-unzip -l nightjar-0.0.8.apk | grep -E "version-control-info|DependencyInfo"
+unzip -l "nightjar-${VERSION}.apk" | grep -E "version-control-info|DependencyInfo"
 # Expected: no output (exit code 1)
 ```
 
@@ -31,14 +35,14 @@ F-Droid requires the full commit SHA (not a tag name or short hash):
 
 ```bash
 git fetch --tags
-git rev-parse nightjar-v0.0.8^{commit}
+git rev-parse "nightjar-v${VERSION}^{commit}"
 ```
 
 ### C. Get Your Release Signing Key SHA-256 Fingerprint
 Using `apksigner` from Android SDK `build-tools`:
 
 ```bash
-apksigner verify --print-certs nightjar-0.0.8.apk
+apksigner verify --print-certs "nightjar-${VERSION}.apk"
 ```
 
 Copy the **`Signer #1 certificate SHA-256 digest`** (64 lowercase hex characters, no colons).
@@ -83,8 +87,10 @@ Copy the **`Signer #1 certificate SHA-256 digest`** (64 lowercase hex characters
        subdir: app
        sudo:
          - apt-get update
-         - apt-get install -y openjdk-25-jdk-headless
+         - apt-get install -y openjdk-21-jdk-headless
          - update-alternatives --auto java
+       rm:
+         - gradle/gradle-daemon-jvm.properties
        gradle:
          - yes
 
@@ -98,7 +104,7 @@ Copy the **`Signer #1 certificate SHA-256 digest`** (64 lowercase hex characters
 
 > [!NOTE]
 > * Do **not** add `Summary`, `Description`, screenshots, or changelogs inside `fdroiddata`—F-Droid pulls those automatically from your repo's `fastlane/metadata/android/` directory at the tagged commit.
-> * `Builds:` uses `openjdk-25-jdk-headless` to match `.github/workflows/release-please.yml` (JDK 25). If you ever change the JDK major version in GitHub Actions, update `fdroiddata` to match so reproducible builds stay byte-identical.
+> * `Builds:` installs `openjdk-21-jdk-headless` and removes `gradle/gradle-daemon-jvm.properties` because [`gradle/gradle-daemon-jvm.properties`](../gradle/gradle-daemon-jvm.properties) sets `toolchainVersion=21`: Gradle's **daemon JDK 21** is what actually compiles the APK in GitHub Actions, while `setup-java` (JDK 25) in `.github/workflows/release-please.yml` only acts as the Gradle launcher.
 
 ---
 
@@ -155,7 +161,7 @@ Nightjar is a 100% offline screen-time lock timer with **no `INTERNET` permissio
 
 ### Reproducible Builds
 * `dependenciesInfo` and `vcsInfo` are disabled in `app/build.gradle.kts`.
-* `Binaries:` + `AllowedAPKSigningKeys` are configured and match the GitHub Release APK built with JDK 25 (`temurin` / `openjdk-25-jdk-headless`).
+* `Binaries:` + `AllowedAPKSigningKeys` are configured and match the GitHub Release APK compiled by the Gradle daemon on JDK 21 (`gradle/gradle-daemon-jvm.properties`, launched via JDK 25 in GitHub Actions and built with `openjdk-21-jdk-headless` on F-Droid).
 * Fastlane metadata (`en-US`, `sv-SE`) and fallback changelogs live in `fastlane/metadata/android/` at the tagged commit.
 ```
 
@@ -167,4 +173,4 @@ Once merged, **F-Droid auto-updates Nightjar** on every new `nightjar-vX.Y.Z` ta
 
 1. **Never force-push or move a `nightjar-vX.Y.Z` tag** after Release Please creates it.
 2. *(Optional)* Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (and `sv-SE`) before merging a Release Please PR if you want version-specific release notes shown in F-Droid (must be ≤ 500 characters). Otherwise `default.txt` is used.
-3. Keep the JDK major version in `.github/workflows/release-please.yml` aligned with the `sudo:` JDK in `fdroiddata`.
+3. Keep the compiling JDK (`toolchainVersion=21` in `gradle/gradle-daemon-jvm.properties`) aligned with the `sudo:` JDK in `fdroiddata`. Changing `setup-java`'s version in `.github/workflows/release-please.yml` only changes the Gradle launcher and does **not** alter the compile JDK while `toolchainVersion` remains `21`.
