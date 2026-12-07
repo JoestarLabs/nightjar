@@ -10,3 +10,7 @@
 # Preserve line numbers in stack traces for debugging
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Keep symbol names readable for F-Droid transparency and crash debugging
+# while retaining R8 code/resource shrinking and optimization.
+-dontobfuscate

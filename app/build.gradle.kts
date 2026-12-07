@@ -6,19 +6,6 @@ plugins {
     alias(libs.plugins.aboutlibraries)
 }
 
-/**
- * Computes an integer versionCode from a semantic version string (e.g. "0.0.5" -> 5).
- * Formula: major * 10000 + minor * 100 + patch
- */
-fun calculateVersionCode(version: String): Int {
-    val clean = version.substringBefore('-').trim()
-    val parts = clean.split('.').map { it.toIntOrNull() ?: 0 }
-    val major = parts.getOrElse(0) { 0 }
-    val minor = parts.getOrElse(1) { 0 }
-    val patch = parts.getOrElse(2) { 0 }
-    return major * 10000 + minor * 100 + patch
-}
-
 android {
     namespace = "com.bl4ckswordsman.nightjar"
     compileSdk {
@@ -32,7 +19,8 @@ android {
         minSdk = 33
         targetSdk = 36
         versionName = "0.0.7" // x-release-please-version
-        versionCode = calculateVersionCode(versionName!!)
+        // Formula: major * 10000 + minor * 100 + patch (synced automatically in Release Please PRs)
+        versionCode = 7
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -61,6 +49,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            vcsInfo.include = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -72,11 +61,17 @@ android {
         }
     }
 
+    dependenciesInfo {
+        // Disables Google-signed dependency metadata in APKs (required by F-Droid)
+        // and App Bundles for reproducible builds.
+        includeInApk = false
+        includeInBundle = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
 
     buildFeatures {
         compose = true
