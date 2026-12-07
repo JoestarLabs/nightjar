@@ -1,0 +1,2 @@
+Se GitHub Releases-sidan för detaljerad ändringshistorik:
+https://github.com/JoestarLabs/nightjar/releases
