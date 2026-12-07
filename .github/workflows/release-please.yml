@@ -40,10 +40,11 @@ jobs:
             exit 0
           fi
 
+          cp .github/scripts/sync-version-code.py /tmp/sync-version-code.py
           git fetch origin "$PR_BRANCH"
           git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
 
-          python3 .github/scripts/sync-version-code.py --write app/build.gradle.kts
+          python3 /tmp/sync-version-code.py --write app/build.gradle.kts
           if ! git diff --quiet app/build.gradle.kts; then
             NEW_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts)
             git config user.name "github-actions[bot]"
