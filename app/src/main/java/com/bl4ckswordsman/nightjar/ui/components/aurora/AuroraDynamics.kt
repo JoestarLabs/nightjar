@@ -128,31 +128,34 @@ private fun smoothstep01(edge0: Float, edge1: Float, x: Float): Float {
 
 /**
  * Computes overall aurora brightness intensity from normalized countdown [progress] and [substorm] flare.
+ * Uses a front-loaded ease-out curve so even short (10–15s) sunset timers reveal the aurora promptly.
  */
 internal fun auroraIntensity(progress: Float, substorm: Float): Float {
     val p = progress.coerceIn(0f, 1f)
-    val smooth = p * p * (3f - 2f * p)
-    val climax = ((p - 0.7f) / 0.3f).coerceIn(0f, 1f)
-    return (0.15f + 0.85f * smooth + 0.25f * climax + 0.45f * substorm.coerceIn(0f, 1f))
+    val inv = 1f - p
+    val easeOut = 1f - inv * inv
+    val climax = ((p - 0.68f) / 0.32f).coerceIn(0f, 1f)
+    return 0.25f + 0.75f * easeOut + 0.25f * climax + 0.45f * substorm.coerceIn(0f, 1f)
 }
 
 /**
- * Computes the normalized vertical position (`[0.15, 0.60]`) of the aurora curtains' lower edge.
+ * Computes the normalized vertical position (`[0.20, 0.64]`) of the aurora curtains' lower edge.
  */
 internal fun auroraEdgeY(progress: Float): Float {
     val p = progress.coerceIn(0f, 1f)
-    val smooth = p * p * (3f - 2f * p)
-    return 0.15f + 0.45f * smooth
+    val inv = 1f - p
+    val easeOut = 1f - inv * inv
+    return 0.20f + 0.44f * easeOut
 }
 
 /** Color saturation from milky-gray horizon arc (`0f`) to vivid green/pink/crimson (`1f`). */
 internal fun auroraColorSat(progress: Float): Float =
-    smoothstep01(0.10f, 0.42f, progress.coerceIn(0f, 1f))
+    smoothstep01(0.03f, 0.22f, progress.coerceIn(0f, 1f))
 
 /** Curtain breakup from quiet smooth arc (`0f`) to lively vertical rays and rippling folds (`1f`). */
 internal fun auroraBreakup(progress: Float): Float =
-    smoothstep01(0.16f, 0.62f, progress.coerceIn(0f, 1f))
+    smoothstep01(0.06f, 0.34f, progress.coerceIn(0f, 1f))
 
 /** Night-sky darkening ramp (`[0f, 1f]`). */
 internal fun auroraSkyDepth(progress: Float): Float =
-    smoothstep01(0.0f, 0.72f, progress.coerceIn(0f, 1f))
+    smoothstep01(0.0f, 0.45f, progress.coerceIn(0f, 1f))
