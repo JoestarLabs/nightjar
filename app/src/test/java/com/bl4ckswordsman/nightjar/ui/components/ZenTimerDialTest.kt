@@ -336,7 +336,8 @@ class ZenTimerDialTest {
     @Test
     fun runningDial_justStarted_displaysFullDurationWithoutImmediateMinusOneSecondDrop() {
         composeTestRule.mainClock.autoAdvance = false
-        val startedAt = System.currentTimeMillis() - 50L
+        val nowMs = 1_000_000L
+        val startedAt = nowMs - 50L
         composeTestRule.setContent {
             NightjarTheme {
                 Box(modifier = Modifier.size(200.dp)) {
@@ -348,6 +349,7 @@ class ZenTimerDialTest {
                         maxSeconds = 3600L,
                         size = 200.dp,
                         onSecondsChanged = {},
+                        currentTimeMillis = { nowMs },
                     )
                 }
             }

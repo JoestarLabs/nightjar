@@ -110,6 +110,7 @@ fun ZenTimerDial(
     effectsQuality: EffectsQuality = EffectsQuality.FULL,
     exitHint: DialExit = DialExit.Stop,
     haptics: NightjarHaptics = rememberNightjarHaptics(),
+    currentTimeMillis: () -> Long = { System.currentTimeMillis() },
 ) {
     val scope = rememberCoroutineScope()
     val currentOnSecondsChanged by rememberUpdatedState(onSecondsChanged)
@@ -185,7 +186,7 @@ fun ZenTimerDial(
         if (startedAtMillis == null || !isRunning || total <= 0L) return@LaunchedEffect
         while (true) {
             withFrameMillis {
-                val elapsed = (System.currentTimeMillis() - startedAtMillis).coerceAtLeast(0L)
+                val elapsed = (currentTimeMillis() - startedAtMillis).coerceAtLeast(0L)
                 val fraction = (elapsed.toFloat() / (total * 1_000f)).coerceIn(0f, 1f)
                 val remaining = 1f - fraction
                 continuousSweep.floatValue = remaining * 360f
