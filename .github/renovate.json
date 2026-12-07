@@ -4,7 +4,9 @@
     "config:recommended",
     "schedule:weekly"
   ],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "labels": [
     "dependencies"
   ],
