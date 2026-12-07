@@ -25,7 +25,11 @@ jobs:
       - name: Set release version env
         env:
           INPUT_TAG: ${{ github.event.inputs.tag }}
-        run: echo "RELEASE_VERSION=$INPUT_TAG" >> "$GITHUB_ENV"
+        run: |
+          APK_VERSION="${INPUT_TAG#nightjar-v}"
+          APK_VERSION="${APK_VERSION#v}"
+          echo "RELEASE_VERSION=$INPUT_TAG" >> "$GITHUB_ENV"
+          echo "APK_VERSION=$APK_VERSION" >> "$GITHUB_ENV"
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -53,7 +57,7 @@ jobs:
       - name: Rename signed APK
         env:
           SIGNED_FILE: ${{ steps.sign_apk.outputs.signedFile }}
-        run: mv "$SIGNED_FILE" "${APP_NAME}-release-${RELEASE_VERSION}.apk"
+        run: mv "$SIGNED_FILE" "${APP_NAME}-${APK_VERSION}.apk"
 
       - name: Create GitHub Release and upload APK
         uses: "mathieucarbou/marvinpinto-action-automatic-releases@latest"
@@ -64,7 +68,7 @@ jobs:
           automatic_release_tag: ${{ github.event.inputs.tag }}
           prerelease: false
           title: "Nightjar ${{ github.event.inputs.tag }}"
-          files: ${{ env.APP_NAME }}-release-${{ env.RELEASE_VERSION }}.apk
+          files: ${{ env.APP_NAME }}-${{ env.APK_VERSION }}.apk
 
       - name: VirusTotal Scan
         id: vt
@@ -72,7 +76,7 @@ jobs:
         with:
           vt_api_key: ${{ secrets.VT_API_KEY }}
           files: |
-            ${{ env.APP_NAME }}-release-${{ env.RELEASE_VERSION }}.apk
+            ${{ env.APP_NAME }}-${{ env.APK_VERSION }}.apk
 
       - name: Update Release Body with Scan Results
         env:
