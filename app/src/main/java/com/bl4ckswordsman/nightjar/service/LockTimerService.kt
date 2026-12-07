@@ -77,7 +77,7 @@ class LockTimerService : Service() {
     private val sensorManager by lazy { getSystemService(SENSOR_SERVICE) as SensorManager }
     private val displayManager by lazy { getSystemService(DisplayManager::class.java) }
     private var accelerometer: Sensor? = null
-    private val tiltTracker = TiltGravityTracker()
+    private val tiltTracker = TiltGravityTracker(seedOnFirstSample = true)
 
     private fun currentDisplayRotation(): Int =
         displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
