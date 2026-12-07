@@ -50,6 +50,9 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Verify versionCode matches versionName
+        run: python3 .github/scripts/sync-version-code.py --check app/build.gradle.kts
+
       - name: Run lint, unit tests, and instrumented test compile
         run: ./gradlew lintDebug testDebugUnitTest compileDebugAndroidTestKotlin
 
