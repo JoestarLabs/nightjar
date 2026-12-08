@@ -68,7 +68,8 @@ Copy the **`Signer #1 certificate SHA-256 digest`** (64 lowercase hex characters
 
    ```yaml
    Categories:
-     - Time
+     - Digital Wellbeing
+     - Timer
    License: Apache-2.0
    AuthorName: bl4ckswordsman
    SourceCode: https://github.com/JoestarLabs/nightjar
@@ -76,9 +77,11 @@ Copy the **`Signer #1 certificate SHA-256 digest`** (64 lowercase hex characters
    Changelog: https://github.com/JoestarLabs/nightjar/blob/master/app/CHANGELOG.md
 
    AutoName: Nightjar
+
    RepoType: git
    Repo: https://github.com/JoestarLabs/nightjar.git
-   Binaries: https://github.com/JoestarLabs/nightjar/releases/download/nightjar-v%v/nightjar-%v.apk
+   Binaries: 
+     https://github.com/JoestarLabs/nightjar/releases/download/nightjar-v%v/nightjar-%v.apk
 
    Builds:
      - versionName: <VERSION>
@@ -89,10 +92,10 @@ Copy the **`Signer #1 certificate SHA-256 digest`** (64 lowercase hex characters
          - apt-get update
          - apt-get install -y openjdk-21-jdk-headless
          - update-alternatives --auto java
-       rm:
-         - gradle/gradle-daemon-jvm.properties
        gradle:
          - yes
+       rm:
+         - gradle/gradle-daemon-jvm.properties
 
    AllowedAPKSigningKeys: <SHA256_SIGNING_KEY>
 
