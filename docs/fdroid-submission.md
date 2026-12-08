@@ -94,8 +94,14 @@ Copy the **`Signer #1 certificate SHA-256 digest`** (64 lowercase hex characters
          - update-alternatives --auto java
        gradle:
          - yes
+       srclibs:
+         - reproducible-apk-tools@v0.3.0
        rm:
          - gradle/gradle-daemon-jvm.properties
+       postbuild:
+         - mv $$OUT$$ unaligned.apk
+         - $$reproducible-apk-tools$$/zipalign.py --page-size 16 --pad-like-apksigner
+           --replace unaligned.apk $$OUT$$
 
    AllowedAPKSigningKeys: <SHA256_SIGNING_KEY>
 
