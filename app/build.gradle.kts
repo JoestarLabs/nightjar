@@ -18,7 +18,7 @@ android {
         applicationId = "com.bl4ckswordsman.nightjar"
         minSdk = 33
         targetSdk = 36
-        versionName = "0.0.9" // x-release-please-version
+        versionName = "0.0.8" // x-release-please-version
         // Formula: major * 10000 + minor * 100 + patch (synced automatically in Release Please PRs)
         versionCode = 8
 
