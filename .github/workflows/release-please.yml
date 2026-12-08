@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          PR_BRANCH=$(gh pr list --state open --search "head:release-please--branches--master" --json headRefName --jq '.[0].headRefName // empty')
+          PR_BRANCH=$(gh pr list --state open --head "release-please--branches--master--components--nightjar" --json headRefName --jq '.[0].headRefName // empty')
           if [ -z "$PR_BRANCH" ]; then
             echo "No open Release Please PR found."
             exit 0
