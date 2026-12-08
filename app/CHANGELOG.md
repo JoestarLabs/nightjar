@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.0.8](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.7...nightjar-v0.0.8) (2026-12-08)
+
+
+### Features
+
+* **aurora:** add AGSL shader, accelerometer dynamics, and AuroraOverlay ([c109ff8](https://github.com/JoestarLabs/nightjar/commit/c109ff8ea48393700b2c7bfea8d8306e03e065fd))
+* **aurora:** refine 4-stage real-aurora reveal, traveling pulses, wind drift, and corona ([a6732c8](https://github.com/JoestarLabs/nightjar/commit/a6732c864d2076a32f0b3990850a38665a212480))
+* **data:** add AURORA sunset animation preference and strings ([7c5622b](https://github.com/JoestarLabs/nightjar/commit/7c5622bca3ccb7e511b5acd5002d6ff2cbc193ae))
+* **dial:** animate start fill and wave-in with context-aware exits ([4b50d5c](https://github.com/JoestarLabs/nightjar/commit/4b50d5c94c6d9d2b4da4419afb9aa78b33f0d6f5))
+* **haptics:** add native haptic event layer and wire interactions ([98cb6f0](https://github.com/JoestarLabs/nightjar/commit/98cb6f05bf108ec33901aa1a399e1dd2f8d799f1))
+* **overlay:** add haptic cue when sunset warning appears ([d07d890](https://github.com/JoestarLabs/nightjar/commit/d07d890a1abdd6ae538e1e6f6e111693300c39e3))
+* **title:** add native press, hold, and stretch haptics to AnimatedAppTitle ([750bc61](https://github.com/JoestarLabs/nightjar/commit/750bc616f3dce0915acae009293ba79a0fd14384))
+* **ui:** add locked button shake and smooth color morph on LockButton ([724e04a](https://github.com/JoestarLabs/nightjar/commit/724e04a78d541eb38aefa88606c9964ab1af2acb))
+* **ui:** wire Aurora animation into overlay manager, settings, and preview ([0f0e9c7](https://github.com/JoestarLabs/nightjar/commit/0f0e9c7666f2d208d2f58fa66849eac59b6c3059))
+
+
+### Bug Fixes
+
+* address CodeRabbit review findings on dial lifecycle, detents, and picker haptics ([1a53caa](https://github.com/JoestarLabs/nightjar/commit/1a53caa042b1ba29d403df9bf9979a97a13407cf))
+* **aurora:** avoid pow() on negative base in substorm flare ([f399ce9](https://github.com/JoestarLabs/nightjar/commit/f399ce9aab95fe09f29d114287b55a8fddd84763))
+* **aurora:** front-load reveal curves for faster ignition on short sunset timers ([a8e2d05](https://github.com/JoestarLabs/nightjar/commit/a8e2d05687130e2fffcf7e4f88ee3e36b5c85abb))
+* **aurora:** remove artificial polar vortex and rely on converging overhead curtains ([61688d5](https://github.com/JoestarLabs/nightjar/commit/61688d5b4649d89d9b3e776589ce20807e63afd9))
+* **aurora:** replace lattice value-noise with grid-free trig waves to eliminate seam artifacts ([55eb4b0](https://github.com/JoestarLabs/nightjar/commit/55eb4b02f3138eff6e069279b8219e982b996141))
+* **dial:** align ZenTimerDial remaining seconds with ceiling rounding used by overlay and service ([b632397](https://github.com/JoestarLabs/nightjar/commit/b6323978a27547e95db9f9960464eeed53c4d0f0))
+* **dial:** restore expressive spring bounce in commitment mode and finish regrow ([c625f32](https://github.com/JoestarLabs/nightjar/commit/c625f329ce41c9fba29cdcfe7855ffa47c1b404e))
+* **sensor:** seed TiltGravityTracker on first sample in LockTimerService ([4929fde](https://github.com/JoestarLabs/nightjar/commit/4929fde6a276354ac3e1e601418293a646c8ac60))
+* **sensor:** seed TiltGravityTracker on first sample in preview dialog ([ee6286f](https://github.com/JoestarLabs/nightjar/commit/ee6286fea009c17549ee54fe4465fe598d33c46d))
+* **title:** emit TitleStretchLimit when dragging directly to opposite bound ([f36f545](https://github.com/JoestarLabs/nightjar/commit/f36f545c93f481d4b7529ca4f9e3c98b483d18b2))
+
 ## [0.0.7](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.6...nightjar-v0.0.7) (2026-11-24)
 
 
