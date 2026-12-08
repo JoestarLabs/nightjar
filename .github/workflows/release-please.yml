@@ -81,21 +81,26 @@ jobs:
       - name: Build unsigned Release APK
         run: ./gradlew assembleRelease
 
-      - name: Sign APK
-        id: sign_apk
-        uses: ilharp/sign-android-release@v2
-        with:
-          releaseDir: app/build/outputs/apk/release
-          signingKey: ${{ secrets.SIGNING_KEYSTORE }}
-          keyStorePassword: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          keyAlias: ${{ secrets.SIGNING_KEY_ALIAS }}
-          keyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
-
-      - name: Rename APK
+      - name: Sign APK directly with apksigner (preserve AGP zipalign for F-Droid)
         env:
-          SIGNED_FILE: ${{ steps.sign_apk.outputs.signedFile }}
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
-        run: mv "$SIGNED_FILE" "nightjar-${RELEASE_VERSION}.apk"
+        run: |
+          KEYSTORE_FILE=$(mktemp)
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > "$KEYSTORE_FILE"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE_FILE" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "env:KEYSTORE_PASSWORD" \
+            --key-pass "env:KEY_PASSWORD" \
+            --out "nightjar-${RELEASE_VERSION}.apk" \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          "$APKSIGNER" verify --print-certs "nightjar-${RELEASE_VERSION}.apk"
 
       - name: Upload Release Asset
         env:
