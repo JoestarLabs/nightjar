@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.9](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.8...nightjar-v0.0.9) (2026-12-08)
+
+
+### Miscellaneous Chores
+
+* **release:** trigger 0.0.9 release ([a29211e](https://github.com/JoestarLabs/nightjar/commit/a29211edef6d74b60c373c5d8a94d88ca5ec8d8e))
+* **release:** trigger 0.0.9 release ([7ce53f7](https://github.com/JoestarLabs/nightjar/commit/7ce53f76dd403bccfbfaa67590627e34460474be))
+
 ## [0.0.8](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.7...nightjar-v0.0.8) (2026-12-08)
 
 
