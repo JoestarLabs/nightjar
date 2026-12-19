@@ -6,6 +6,7 @@ package com.bl4ckswordsman.nightjar.data
  * The state machine is:
  *   Idle ──start──► Running ──cancel──► Idle
  *   Running ──expires──► Finished ──(auto)──► Idle
+ *   Running ──expires (app pinned, shield active)──► PinnedShield ──unpinned──► Idle
  */
 sealed class TimerState {
 
@@ -31,4 +32,7 @@ sealed class TimerState {
 
     /** Timer reached zero; the lock action is being triggered. */
     data object Finished : TimerState()
+
+    /** Timer expired while an app was pinned; shield overlay is active until unpinned. */
+    data object PinnedShield : TimerState()
 }
