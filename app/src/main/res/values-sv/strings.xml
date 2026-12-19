@@ -167,4 +167,6 @@
     <string name="notification_pinned_shield_text">Avfäst appen för att låsa skärmen</string>
     <string name="notification_lock_failed_title">Kunde inte låsa skärmen</string>
     <string name="notification_lock_failed_text">Kontrollera att Enhetsadministratör fortfarande är aktiverad i Nightjar</string>
+    <string name="notification_shield_unavailable_title">Låsskölden är inte tillgänglig</string>
+    <string name="notification_shield_unavailable_text">Ge behörigheten “Visa över andra appar” för att blockera fästa appar. Avfäst för att låsa skärmen.</string>
 </resources>

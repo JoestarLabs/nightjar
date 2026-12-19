@@ -167,4 +167,6 @@
     <string name="notification_pinned_shield_text">Unpin the app to lock the screen</string>
     <string name="notification_lock_failed_title">Couldn\'t lock screen</string>
     <string name="notification_lock_failed_text">Check that Device Admin is still enabled in Nightjar</string>
+    <string name="notification_shield_unavailable_title">Lock shield unavailable</string>
+    <string name="notification_shield_unavailable_text">Grant “Display over other apps” to block pinned apps. Unpin to lock the screen.</string>
 </resources>

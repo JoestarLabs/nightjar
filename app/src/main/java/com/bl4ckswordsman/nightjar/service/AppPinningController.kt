@@ -13,6 +13,7 @@ import com.bl4ckswordsman.nightjar.BuildConfig
 import com.bl4ckswordsman.nightjar.shizuku.IShizukuUnpinService
 import com.bl4ckswordsman.nightjar.shizuku.ShizukuUnpinUserService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -157,6 +158,8 @@ class AndroidAppPinningController @Inject constructor(
 
         val unpinCommandSucceeded = try {
             invokeUnpinUserService(args)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Failed to unpin via Shizuku UserService", e)
             false
@@ -212,11 +215,14 @@ class AndroidAppPinningController @Inject constructor(
             } ?: return false
 
             withContext(Dispatchers.IO) {
-                runCatching {
+                try {
                     IShizukuUnpinService.Stub.asInterface(remoteBinder).stopLockTaskMode()
-                }.onFailure { e ->
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     Log.w(TAG, "Remote stopLockTaskMode call failed", e)
-                }.getOrDefault(false)
+                    false
+                }
             }
         } finally {
             connectionHolder[0]?.let { conn ->
