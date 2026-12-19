@@ -313,7 +313,9 @@ fun HomeScreen(
                     isRunning = isRunning,
                     isFinishing = isFinished || isPinnedShield,
                     isLocked = isRunning && commitmentMode,
+                    enabled = !isPinnedShield && !isFinished,
                     onClick = {
+                        if (isPinnedShield || isFinished) return@LockButton
                         when {
                             isRunning -> {
                                 exitHint = DialExit.Stop

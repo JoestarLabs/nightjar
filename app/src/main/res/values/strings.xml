@@ -154,15 +154,17 @@
     <string name="settings_perm_shizuku_authorized">Authorized — auto-unpin active</string>
     <string name="settings_perm_shizuku_permission_required">Running — tap to authorize</string>
     <string name="settings_perm_shizuku_not_running">Installed — tap to open Shizuku</string>
-    <string name="settings_perm_shizuku_not_installed">Not installed — overlay shield is active by default</string>
+    <string name="settings_perm_shizuku_not_installed">Not installed — overlay shield requires “Display over other apps” permission</string>
     <string name="dialog_shizuku_title">Optional Shizuku Integration</string>
-    <string name="dialog_shizuku_body">Nightjar protects pinned apps automatically using a full-screen lock shield — no extra setup needed.\n\nIf you want Nightjar to automatically unpin apps and lock straight to the PIN screen, install and start Shizuku (via Wireless Debugging or root), then authorize Nightjar here.</string>
+    <string name="dialog_shizuku_body">Nightjar can protect pinned apps with a full-screen lock shield once you grant the “Display over other apps” permission — no root or ADB required.\n\nIf you also want Nightjar to automatically unpin apps and lock straight to the PIN screen, install and start Shizuku (via Wireless Debugging or root), then authorize Nightjar here.</string>
     <string name="dialog_shizuku_body_active">Shizuku is running and authorized. When the timer expires while an app is pinned, Nightjar will automatically unpin it and lock the screen.</string>
     <string name="dialog_shizuku_learn_more">Get Shizuku</string>
     <string name="pinned_shield_title">Time\'s up</string>
-    <string name="pinned_shield_desc">Unpin this app to unlock your device.</string>
+    <string name="pinned_shield_desc">Unpin this app to lock your device.</string>
     <string name="pinned_shield_lock_btn">Lock screen</string>
     <string name="status_pinned_shield">Time\'s up — unpin app</string>
     <string name="notification_pinned_shield_title">Time\'s up</string>
     <string name="notification_pinned_shield_text">Unpin the app to lock the screen</string>
+    <string name="notification_lock_failed_title">Couldn\'t lock screen</string>
+    <string name="notification_lock_failed_text">Check that Device Admin is still enabled in Nightjar</string>
 </resources>
