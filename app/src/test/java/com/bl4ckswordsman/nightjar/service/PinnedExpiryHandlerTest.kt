@@ -125,7 +125,7 @@ class PinnedExpiryHandlerTest {
         val shizukuHandler = PinnedExpiryHandler(shizukuUnpinned) { false }
         assertEquals(ExpiryOutcome.LOCK_FAILED, shizukuHandler.handleExpiry(pinnedProtectionEnabled = true))
 
-        // Pinned fallback
+        // Pinned fallback must retain the shield requirement even when lockScreen fails
         val pinnedFallback = FakeAppPinningController(
             pinned = true,
             keyguardLocked = false,
@@ -133,7 +133,40 @@ class PinnedExpiryHandlerTest {
             unpinResult = false,
         )
         val fallbackHandler = PinnedExpiryHandler(pinnedFallback) { false }
-        assertEquals(ExpiryOutcome.LOCK_FAILED, fallbackHandler.handleExpiry(pinnedProtectionEnabled = true))
+        assertEquals(
+            ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED,
+            fallbackHandler.handleExpiry(pinnedProtectionEnabled = true),
+        )
+    }
+
+    @Test
+    fun `when run becomes inactive during Shizuku unpin returns CANCELED without locking`() = runTest {
+        var stillActive = true
+        val controller = object : AppPinningController {
+            override fun isAppPinned(): Boolean = true
+            override fun isKeyguardLocked(): Boolean = false
+            override fun isScreenInteractive(): Boolean = true
+            override fun getShizukuStatus(): ShizukuStatus = ShizukuStatus.AUTHORIZED
+            override fun requestShizukuPermission(requestCode: Int) = Unit
+            override suspend fun tryUnpinViaShizuku(): Boolean {
+                stillActive = false
+                return false
+            }
+            override fun registerShizukuListeners(
+                onBinderChanged: () -> Unit,
+                onPermissionResult: (Int, Int) -> Unit,
+            ): () -> Unit = {}
+        }
+        var lockCount = 0
+        val handler = PinnedExpiryHandler(controller) { lockCount++; true }
+
+        val outcome = handler.handleExpiry(
+            pinnedProtectionEnabled = true,
+            isStillActive = { stillActive },
+        )
+
+        assertEquals(ExpiryOutcome.CANCELED, outcome)
+        assertEquals(0, lockCount)
     }
 
     @Test

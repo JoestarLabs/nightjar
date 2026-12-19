@@ -177,6 +177,19 @@ internal class TimerNotificationFactory(private val context: Context) {
             .build()
     }
 
+    /** Builds the alert notification posted when overlay shield attachment fails during pinned expiry. */
+    fun buildShieldUnavailableNotification(): Notification {
+        val localizedContext = getLocalizedContext()
+        val tapIntent = createMainActivityPendingIntent(requestCode = 5)
+        return NotificationCompat.Builder(context, NightjarApp.CHANNEL_ALERT_ID)
+            .setSmallIcon(R.drawable.ic_lock_notification)
+            .setContentTitle(localizedContext.getString(R.string.notification_shield_unavailable_title))
+            .setContentText(localizedContext.getString(R.string.notification_shield_unavailable_text))
+            .setContentIntent(tapIntent)
+            .setAutoCancel(true)
+            .build()
+    }
+
     private fun createMainActivityPendingIntent(requestCode: Int): PendingIntent =
         PendingIntent.getActivity(
             context,

@@ -2,6 +2,7 @@ package com.bl4ckswordsman.nightjar.service
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -13,7 +14,9 @@ enum class ExpiryOutcome {
     LOCKED_NORMALLY,
     UNPINNED_AND_LOCKED,
     REQUIRES_SHIELD_AND_WATCH,
+    REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED,
     LOCK_FAILED,
+    CANCELED,
 }
 
 /**
@@ -34,13 +37,22 @@ class PinnedExpiryHandler(
 ) {
     /**
      * Evaluates pinned state on timer expiry:
-     * - If protection is disabled or no app is pinned: lock immediately -> [ExpiryOutcome.LOCKED_NORMALLY].
-     * - If Shizuku unpin succeeds and exits pinning: lock immediately -> [ExpiryOutcome.UNPINNED_AND_LOCKED].
-     * - Otherwise: turn screen off now and return [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH].
-     * - If locking fails while the keyguard is not locked: return [ExpiryOutcome.LOCK_FAILED].
+     * - If the run is no longer active before locking: return [ExpiryOutcome.CANCELED] without locking.
+     * - If protection is disabled or no app is pinned: lock immediately -> [ExpiryOutcome.LOCKED_NORMALLY]
+     *   (or [ExpiryOutcome.LOCK_FAILED] if locking fails while unlocked).
+     * - If Shizuku unpin succeeds and exits pinning: lock immediately -> [ExpiryOutcome.UNPINNED_AND_LOCKED]
+     *   (or [ExpiryOutcome.LOCK_FAILED] if locking fails while unlocked).
+     * - Otherwise: attempt to turn the screen off now and return [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH]
+     *   (or [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED] so the caller reports the lock failure
+     *   while still attaching and retaining the shield).
      */
-    suspend fun handleExpiry(pinnedProtectionEnabled: Boolean): ExpiryOutcome {
+    suspend fun handleExpiry(
+        pinnedProtectionEnabled: Boolean,
+        isStillActive: () -> Boolean = { true },
+    ): ExpiryOutcome {
         if (!pinnedProtectionEnabled || !appPinningController.isAppPinned()) {
+            currentCoroutineContext().ensureActive()
+            if (!isStillActive()) return ExpiryOutcome.CANCELED
             return if (lockScreen() || appPinningController.isKeyguardLocked()) {
                 ExpiryOutcome.LOCKED_NORMALLY
             } else {
@@ -48,7 +60,11 @@ class PinnedExpiryHandler(
             }
         }
 
-        if (appPinningController.tryUnpinViaShizuku()) {
+        val unpinned = appPinningController.tryUnpinViaShizuku()
+        currentCoroutineContext().ensureActive()
+        if (!isStillActive()) return ExpiryOutcome.CANCELED
+
+        if (unpinned) {
             return if (lockScreen() || appPinningController.isKeyguardLocked()) {
                 ExpiryOutcome.UNPINNED_AND_LOCKED
             } else {
@@ -59,7 +75,7 @@ class PinnedExpiryHandler(
         return if (lockScreen() || appPinningController.isKeyguardLocked()) {
             ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH
         } else {
-            ExpiryOutcome.LOCK_FAILED
+            ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED
         }
     }
 
