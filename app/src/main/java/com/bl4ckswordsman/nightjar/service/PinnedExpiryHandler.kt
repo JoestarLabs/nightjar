@@ -13,6 +13,16 @@ enum class ExpiryOutcome {
     LOCKED_NORMALLY,
     UNPINNED_AND_LOCKED,
     REQUIRES_SHIELD_AND_WATCH,
+    LOCK_FAILED,
+}
+
+/**
+ * Result of monitoring a pinned app until unpin and ensuring the screen locks.
+ */
+enum class UnpinWatchOutcome {
+    LOCKED,
+    LOCK_FAILED,
+    CANCELED,
 }
 
 /**
@@ -27,20 +37,30 @@ class PinnedExpiryHandler(
      * - If protection is disabled or no app is pinned: lock immediately -> [ExpiryOutcome.LOCKED_NORMALLY].
      * - If Shizuku unpin succeeds and exits pinning: lock immediately -> [ExpiryOutcome.UNPINNED_AND_LOCKED].
      * - Otherwise: turn screen off now and return [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH].
+     * - If locking fails while the keyguard is not locked: return [ExpiryOutcome.LOCK_FAILED].
      */
     suspend fun handleExpiry(pinnedProtectionEnabled: Boolean): ExpiryOutcome {
         if (!pinnedProtectionEnabled || !appPinningController.isAppPinned()) {
-            lockScreen()
-            return ExpiryOutcome.LOCKED_NORMALLY
+            return if (lockScreen() || appPinningController.isKeyguardLocked()) {
+                ExpiryOutcome.LOCKED_NORMALLY
+            } else {
+                ExpiryOutcome.LOCK_FAILED
+            }
         }
 
         if (appPinningController.tryUnpinViaShizuku()) {
-            lockScreen()
-            return ExpiryOutcome.UNPINNED_AND_LOCKED
+            return if (lockScreen() || appPinningController.isKeyguardLocked()) {
+                ExpiryOutcome.UNPINNED_AND_LOCKED
+            } else {
+                ExpiryOutcome.LOCK_FAILED
+            }
         }
 
-        lockScreen()
-        return ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH
+        return if (lockScreen() || appPinningController.isKeyguardLocked()) {
+            ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH
+        } else {
+            ExpiryOutcome.LOCK_FAILED
+        }
     }
 
     /**
@@ -54,7 +74,7 @@ class PinnedExpiryHandler(
         screenInteractive: StateFlow<Boolean>,
         pollIntervalMs: Long = DEFAULT_POLL_INTERVAL_MS,
         postUnpinSettleMs: Long = DEFAULT_POST_UNPIN_SETTLE_MS,
-    ) {
+    ): UnpinWatchOutcome {
         while (currentCoroutineContext().isActive) {
             if (!appPinningController.isAppPinned()) break
             if (!screenInteractive.value) {
@@ -64,13 +84,17 @@ class PinnedExpiryHandler(
             }
         }
 
-        if (!currentCoroutineContext().isActive || appPinningController.isAppPinned()) return
+        if (!currentCoroutineContext().isActive || appPinningController.isAppPinned()) {
+            return UnpinWatchOutcome.CANCELED
+        }
 
         if (postUnpinSettleMs > 0L) {
             delay(postUnpinSettleMs)
         }
-        if (!appPinningController.isKeyguardLocked()) {
-            lockScreen()
+        return if (appPinningController.isKeyguardLocked() || lockScreen()) {
+            UnpinWatchOutcome.LOCKED
+        } else {
+            UnpinWatchOutcome.LOCK_FAILED
         }
     }
 
