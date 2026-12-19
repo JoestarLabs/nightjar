@@ -69,6 +69,8 @@ class DebugInfoFormatterTest {
             notificationsEnabled = true,
             overlayEnabled = true,
             promotedNotificationsAllowed = true,
+            deviceSecure = true,
+            shizukuStatus = "AUTHORIZED",
         )
 
         val formatted = DebugInfoFormatter.format(withRom)
@@ -77,10 +79,14 @@ class DebugInfoFormatterTest {
         assertTrue(formatted.contains("Device: samsung SM-S921B (samsung/e1s)"))
         assertTrue(formatted.contains("ROM: One UI 8.0"))
         assertTrue(formatted.contains("PromotedNotifications=true"))
+        assertTrue(formatted.contains("DeviceSecure=true"))
+        assertTrue(formatted.contains("Shizuku=AUTHORIZED"))
 
         val withoutRom = withRom.copy(romVersion = null, promotedNotificationsAllowed = null)
         val formattedStock = DebugInfoFormatter.format(withoutRom)
         assertFalse(formattedStock.contains("ROM:"))
         assertFalse(formattedStock.contains("PromotedNotifications="))
+        assertTrue(formattedStock.contains("DeviceSecure=true"))
+        assertTrue(formattedStock.contains("Shizuku=AUTHORIZED"))
     }
 }
