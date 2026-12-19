@@ -32,6 +32,8 @@ object TimerPreferenceKeys {
     val SUNSET_DURATION_SECONDS = longPreferencesKey("sunset_duration_seconds")
     val SUNSET_AUDIO_ENABLED = booleanPreferencesKey("sunset_audio_enabled")
     val SUNSET_ANIMATION = stringPreferencesKey("sunset_animation")
+    val REQUIRE_PIN_TO_STOP = booleanPreferencesKey("require_pin_to_stop")
+    val PINNED_APP_PROTECTION_ENABLED = booleanPreferencesKey("pinned_app_protection_enabled")
 }
 
 /**
@@ -64,7 +66,9 @@ data class TimerPreferences(
     val sunsetModeEnabled: Boolean = true,  // default: enabled
     val sunsetDurationSeconds: Long = 30L,  // default: 30 seconds
     val sunsetAudioEnabled: Boolean = true, // default: enabled
-    val sunsetAnimation: SunsetAnimation = SunsetAnimation.FLUID_LIQUID
+    val sunsetAnimation: SunsetAnimation = SunsetAnimation.FLUID_LIQUID,
+    val requirePinToStop: Boolean = false,  // when true, stopping committed timer requires device credential
+    val pinnedAppProtectionEnabled: Boolean = true, // when true, pinned apps are unpinned/shielded on expiry
 )
 
 @Singleton
@@ -114,7 +118,9 @@ class TimerPreferencesDataSource(
             sunsetModeEnabled = sunsetEnabled && animation != SunsetAnimation.OFF,
             sunsetDurationSeconds = prefs[TimerPreferenceKeys.SUNSET_DURATION_SECONDS] ?: 30L,
             sunsetAudioEnabled = prefs[TimerPreferenceKeys.SUNSET_AUDIO_ENABLED] ?: true,
-            sunsetAnimation = animation
+            sunsetAnimation = animation,
+            requirePinToStop = prefs[TimerPreferenceKeys.REQUIRE_PIN_TO_STOP] ?: false,
+            pinnedAppProtectionEnabled = prefs[TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED] ?: true,
         )
     }
 
@@ -200,6 +206,20 @@ class TimerPreferencesDataSource(
     suspend fun saveSunsetAudioEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[TimerPreferenceKeys.SUNSET_AUDIO_ENABLED] = enabled
+        }
+    }
+
+    /** Persist whether stopping a committed timer requires device credential verification. */
+    suspend fun saveRequirePinToStop(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[TimerPreferenceKeys.REQUIRE_PIN_TO_STOP] = enabled
+        }
+    }
+
+    /** Persist whether pinned-app protection (auto-unpin / overlay shield) is enabled on expiry. */
+    suspend fun savePinnedAppProtectionEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED] = enabled
         }
     }
 
