@@ -150,6 +150,20 @@ internal class TimerNotificationFactory(private val context: Context) {
             .build()
     }
 
+    /** Builds the ongoing notification displayed while waiting for a pinned app to be unpinned. */
+    fun buildPinnedShieldNotification(): Notification {
+        val localizedContext = getLocalizedContext()
+        val tapIntent = createMainActivityPendingIntent(requestCode = 3)
+        return NotificationCompat.Builder(context, NightjarApp.CHANNEL_TIMER_ID)
+            .setSmallIcon(R.drawable.ic_lock_notification)
+            .setContentTitle(localizedContext.getString(R.string.notification_pinned_shield_title))
+            .setContentText(localizedContext.getString(R.string.notification_pinned_shield_text))
+            .setContentIntent(tapIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
+
     private fun createMainActivityPendingIntent(requestCode: Int): PendingIntent =
         PendingIntent.getActivity(
             context,
