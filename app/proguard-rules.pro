@@ -14,3 +14,8 @@
 # Keep symbol names readable for F-Droid transparency and crash debugging
 # while retaining R8 code/resource shrinking and optimization.
 -dontobfuscate
+
+# Keep Shizuku UserService instantiated reflectively in Shizuku's remote process
+-keep class com.bl4ckswordsman.nightjar.shizuku.ShizukuUnpinUserService { *; }
+-keep interface com.bl4ckswordsman.nightjar.shizuku.IShizukuUnpinService { *; }
+-keep class com.bl4ckswordsman.nightjar.shizuku.IShizukuUnpinService$* { *; }
