@@ -236,4 +236,52 @@ class HomeScreenEmergencyUnlockTest {
 
         assertNull(shadowOf(app).nextStartedService)
     }
+
+    @Test
+    fun slider_ignoresLateAuthSuccess_afterTimerExpiresToPinnedShield() {
+        preferencesFlow.value = TimerPreferences(commitmentMode = true, requirePinToStop = true)
+        val fakeAuth = FakeDeviceCredentialAuthenticator(secure = true)
+        val vm = TimerViewModel(app, repository)
+        renderHomeScreen(vm, fakeAuth)
+
+        openEmergencySheetAndSlide()
+        assertEquals(1, fakeAuth.authCalls)
+
+        // Timer expires into PinnedShield while credential prompt is open, canceling the signal
+        repository.updateState(TimerState.PinnedShield)
+        composeTestRule.mainClock.advanceTimeBy(300L)
+
+        // Late AUTHENTICATED callback must be ignored and must not stop/clear PinnedShield
+        fakeAuth.lastCallback?.invoke(DeviceAuthOutcome.AUTHENTICATED, null)
+        composeTestRule.mainClock.advanceTimeBy(300L)
+
+        assertNull(shadowOf(app).nextStartedService)
+    }
+
+    @Test
+    fun slider_ignoresLateAuthSuccess_whenTimerRunWasReplaced() {
+        preferencesFlow.value = TimerPreferences(commitmentMode = true, requirePinToStop = true)
+        val fakeAuth = FakeDeviceCredentialAuthenticator(secure = true)
+        val vm = TimerViewModel(app, repository)
+        renderHomeScreen(vm, fakeAuth)
+
+        openEmergencySheetAndSlide()
+        assertEquals(1, fakeAuth.authCalls)
+
+        // Replacement run starts with a different startedAtMillis (without canceling the signal)
+        repository.updateState(
+            TimerState.Running(
+                totalSeconds = 600L,
+                remainingSeconds = 599L,
+                startedAtMillis = 9_999L,
+            )
+        )
+        composeTestRule.mainClock.advanceTimeBy(300L)
+
+        // Late AUTHENTICATED callback from the previous run must not stop the replacement run
+        fakeAuth.lastCallback?.invoke(DeviceAuthOutcome.AUTHENTICATED, null)
+        composeTestRule.mainClock.advanceTimeBy(300L)
+
+        assertNull(shadowOf(app).nextStartedService)
+    }
 }
