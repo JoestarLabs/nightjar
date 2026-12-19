@@ -20,6 +20,8 @@ class TimerPreferencesTest {
         assertEquals(30L, preferences.sunsetDurationSeconds)
         assertTrue(preferences.sunsetAudioEnabled)
         assertEquals(SunsetAnimation.FLUID_LIQUID, preferences.sunsetAnimation)
+        assertFalse(preferences.requirePinToStop)
+        assertTrue(preferences.pinnedAppProtectionEnabled)
     }
 
     @Test

@@ -45,6 +45,26 @@ class TimerPreferencesDataSourceTest {
         assertEquals(30L, prefs.sunsetDurationSeconds)
         assertTrue(prefs.sunsetAudioEnabled)
         assertEquals(SunsetAnimation.FLUID_LIQUID, prefs.sunsetAnimation)
+        assertFalse(prefs.requirePinToStop)
+        assertTrue(prefs.pinnedAppProtectionEnabled)
+    }
+
+    @Test
+    fun testSaveRequirePinToStop() = runTest(testDispatcher) {
+        dataSource.saveRequirePinToStop(true)
+        assertTrue(dataSource.preferences.first().requirePinToStop)
+
+        dataSource.saveRequirePinToStop(false)
+        assertFalse(dataSource.preferences.first().requirePinToStop)
+    }
+
+    @Test
+    fun testSavePinnedAppProtectionEnabled() = runTest(testDispatcher) {
+        dataSource.savePinnedAppProtectionEnabled(false)
+        assertFalse(dataSource.preferences.first().pinnedAppProtectionEnabled)
+
+        dataSource.savePinnedAppProtectionEnabled(true)
+        assertTrue(dataSource.preferences.first().pinnedAppProtectionEnabled)
     }
 
     @Test
