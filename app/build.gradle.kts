@@ -75,6 +75,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     testOptions {
@@ -127,6 +128,10 @@ dependencies {
     // Dependencies Listing
     implementation(libs.aboutlibraries.compose)
     implementation(libs.aboutlibraries.core)
+
+    // Shizuku (optional automatic app unpinning on timer expiry)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 
 
     // Unit tests
