@@ -109,14 +109,59 @@ class PinnedExpiryHandlerTest {
     }
 
     @Test
+    fun `when lockScreen fails with unlocked keyguard returns LOCK_FAILED on all handleExpiry branches`() = runTest {
+        // Normal / unpinned
+        val unpinned = FakeAppPinningController(pinned = false, keyguardLocked = false)
+        val unpinnedHandler = PinnedExpiryHandler(unpinned) { false }
+        assertEquals(ExpiryOutcome.LOCK_FAILED, unpinnedHandler.handleExpiry(pinnedProtectionEnabled = true))
+
+        // Shizuku unpin succeeded
+        val shizukuUnpinned = FakeAppPinningController(
+            pinned = true,
+            keyguardLocked = false,
+            currentShizukuStatus = ShizukuStatus.AUTHORIZED,
+            unpinResult = true,
+        )
+        val shizukuHandler = PinnedExpiryHandler(shizukuUnpinned) { false }
+        assertEquals(ExpiryOutcome.LOCK_FAILED, shizukuHandler.handleExpiry(pinnedProtectionEnabled = true))
+
+        // Pinned fallback
+        val pinnedFallback = FakeAppPinningController(
+            pinned = true,
+            keyguardLocked = false,
+            currentShizukuStatus = ShizukuStatus.NOT_INSTALLED,
+            unpinResult = false,
+        )
+        val fallbackHandler = PinnedExpiryHandler(pinnedFallback) { false }
+        assertEquals(ExpiryOutcome.LOCK_FAILED, fallbackHandler.handleExpiry(pinnedProtectionEnabled = true))
+    }
+
+    @Test
+    fun `when keyguard is already locked handleExpiry still succeeds even if lockScreen returns false`() = runTest {
+        val unpinned = FakeAppPinningController(pinned = false, keyguardLocked = true)
+        val unpinnedHandler = PinnedExpiryHandler(unpinned) { false }
+        assertEquals(ExpiryOutcome.LOCKED_NORMALLY, unpinnedHandler.handleExpiry(pinnedProtectionEnabled = true))
+
+        val shizukuUnpinned = FakeAppPinningController(
+            pinned = true,
+            keyguardLocked = true,
+            currentShizukuStatus = ShizukuStatus.AUTHORIZED,
+            unpinResult = true,
+        )
+        val shizukuHandler = PinnedExpiryHandler(shizukuUnpinned) { false }
+        assertEquals(ExpiryOutcome.UNPINNED_AND_LOCKED, shizukuHandler.handleExpiry(pinnedProtectionEnabled = true))
+    }
+
+    @Test
     fun `awaitUnpinAndLock pauses while screen off and locks when unpinned with keyguard unlocked`() = runTest {
         val controller = FakeAppPinningController(pinned = true, keyguardLocked = false)
         var lockCount = 0
         val handler = PinnedExpiryHandler(controller) { lockCount++; true }
         val screenInteractive = MutableStateFlow(false)
+        var outcome: UnpinWatchOutcome? = null
 
         val job = launch {
-            handler.awaitUnpinAndLock(
+            outcome = handler.awaitUnpinAndLock(
                 screenInteractive = screenInteractive,
                 pollIntervalMs = 250L,
                 postUnpinSettleMs = 150L,
@@ -143,6 +188,7 @@ class PinnedExpiryHandlerTest {
 
         assertFalse(job.isActive)
         assertEquals(1, lockCount)
+        assertEquals(UnpinWatchOutcome.LOCKED, outcome)
     }
 
     @Test
@@ -151,9 +197,10 @@ class PinnedExpiryHandlerTest {
         var lockCount = 0
         val handler = PinnedExpiryHandler(controller) { lockCount++; true }
         val screenInteractive = MutableStateFlow(true)
+        var outcome: UnpinWatchOutcome? = null
 
         val job = launch {
-            handler.awaitUnpinAndLock(
+            outcome = handler.awaitUnpinAndLock(
                 screenInteractive = screenInteractive,
                 pollIntervalMs = 250L,
                 postUnpinSettleMs = 150L,
@@ -167,5 +214,32 @@ class PinnedExpiryHandlerTest {
 
         assertFalse(job.isActive)
         assertEquals(0, lockCount)
+        assertEquals(UnpinWatchOutcome.LOCKED, outcome)
+    }
+
+    @Test
+    fun `awaitUnpinAndLock returns LOCK_FAILED when lockScreen fails after unpin with keyguard unlocked`() = runTest {
+        val controller = FakeAppPinningController(pinned = true, keyguardLocked = false)
+        var lockCount = 0
+        val handler = PinnedExpiryHandler(controller) { lockCount++; false }
+        val screenInteractive = MutableStateFlow(true)
+        var outcome: UnpinWatchOutcome? = null
+
+        val job = launch {
+            outcome = handler.awaitUnpinAndLock(
+                screenInteractive = screenInteractive,
+                pollIntervalMs = 250L,
+                postUnpinSettleMs = 150L,
+            )
+        }
+
+        runCurrent()
+        controller.pinned = false
+        advanceTimeBy(450L)
+        runCurrent()
+
+        assertFalse(job.isActive)
+        assertEquals(1, lockCount)
+        assertEquals(UnpinWatchOutcome.LOCK_FAILED, outcome)
     }
 }

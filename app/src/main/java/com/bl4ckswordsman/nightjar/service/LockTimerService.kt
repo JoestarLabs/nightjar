@@ -75,6 +75,7 @@ class LockTimerService : Service() {
 
     private val serviceScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var timerJob: Job? = null
+    private var expiryJob: Job? = null
     private var pinnedWatchJob: Job? = null
     private var activeRunId = 0L
     private var activeStartedAtMillis = 0L
@@ -177,6 +178,8 @@ class LockTimerService : Service() {
 
     override fun onDestroy() {
         timerJob?.cancel()
+        expiryJob?.cancel()
+        expiryJob = null
         cleanupPinnedShield()
         unregisterSensor()
         overlayManager?.dismiss()
@@ -191,6 +194,8 @@ class LockTimerService : Service() {
     /** Starts the timer countdown for [durationSeconds] and posts the foreground notification. */
     private fun startTimer(durationSeconds: Long) {
         timerJob?.cancel()
+        expiryJob?.cancel()
+        expiryJob = null
         cleanupPinnedShield()
         unregisterSensor()
         overlayManager?.dismiss()
@@ -357,6 +362,8 @@ class LockTimerService : Service() {
         val startedAt = activeStartedAtMillis
         timerJob?.cancel()
         timerJob = null
+        expiryJob?.cancel()
+        expiryJob = null
         cleanupPinnedShield()
         unregisterSensor()
         overlayManager?.dismiss()
@@ -387,17 +394,18 @@ class LockTimerService : Service() {
         val runId = activeRunId
         val startedAt = activeStartedAtMillis
         timerRepository.updateState(TimerState.Finished)
-
-        serviceScope.launch(Dispatchers.Main) {
-            unregisterSensor()
-            overlayManager?.dismiss()
-        }
-
         nm.cancel(NOTIFICATION_ALERT_ID)
         // Update notification to "Locking screen now" briefly
         nm.notify(NOTIFICATION_ID, notificationFactory.buildFinishedNotification())
 
-        serviceScope.launch {
+        expiryJob?.cancel()
+        expiryJob = serviceScope.launch {
+            withContext(Dispatchers.Main) {
+                if (activeRunId != runId) return@withContext
+                unregisterSensor()
+                overlayManager?.dismiss()
+            }
+
             withContext(NonCancellable) {
                 try {
                     if (startedAt > 0L) {
@@ -409,13 +417,15 @@ class LockTimerService : Service() {
                     Log.w(TAG, "Failed to clear active timer on expiry", e)
                 }
             }
+            if (!isActive || activeRunId != runId) return@launch
 
             val pinnedProtectionEnabled = runCatching {
                 timerRepository.preferencesDataSource.preferences.first().pinnedAppProtectionEnabled
             }.getOrDefault(true)
+            if (!isActive || activeRunId != runId) return@launch
 
             val outcome = pinnedExpiryHandler.handleExpiry(pinnedProtectionEnabled)
-            if (activeRunId != runId) return@launch
+            if (!isActive || activeRunId != runId) return@launch
 
             when (outcome) {
                 ExpiryOutcome.LOCKED_NORMALLY,
@@ -424,6 +434,19 @@ class LockTimerService : Service() {
                     delay(800)
                     withContext(Dispatchers.Main) {
                         if (activeRunId != runId) return@withContext
+                        expiryJob = null
+                        timerRepository.updateState(TimerState.Idle)
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
+                }
+
+                ExpiryOutcome.LOCK_FAILED -> {
+                    Log.w(TAG, "Failed to lock screen on timer expiry")
+                    nm.notify(NOTIFICATION_ALERT_ID, notificationFactory.buildLockFailedNotification())
+                    withContext(Dispatchers.Main) {
+                        if (activeRunId != runId) return@withContext
+                        expiryJob = null
                         timerRepository.updateState(TimerState.Idle)
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -431,25 +454,60 @@ class LockTimerService : Service() {
                 }
 
                 ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH -> {
+                    val shieldAttached = withContext(Dispatchers.Main) {
+                        if (activeRunId != runId) return@withContext null
+                        if (!hasOverlayPermission()) {
+                            Log.w(TAG, "Cannot attach pinned lock shield: overlay permission missing")
+                            return@withContext false
+                        }
+                        val shown = pinnedShieldManager?.show {
+                            LockDeviceAdminReceiver.requestLock(this@LockTimerService)
+                        } == true
+                        if (!shown) {
+                            Log.w(TAG, "Failed to attach pinned lock shield overlay")
+                        }
+                        shown
+                    } ?: return@launch
+
+                    if (!isActive || activeRunId != runId) return@launch
+
+                    if (!shieldAttached) {
+                        delay(800)
+                        withContext(Dispatchers.Main) {
+                            if (activeRunId != runId) return@withContext
+                            expiryJob = null
+                            timerRepository.updateState(TimerState.Idle)
+                            stopForeground(STOP_FOREGROUND_REMOVE)
+                            stopSelf()
+                        }
+                        return@launch
+                    }
+
                     timerRepository.updateState(TimerState.PinnedShield)
                     nm.notify(NOTIFICATION_ID, notificationFactory.buildPinnedShieldNotification())
 
-                    withContext(Dispatchers.Main) {
-                        if (activeRunId != runId) return@withContext
-                        if (hasOverlayPermission()) {
-                            pinnedShieldManager?.show {
-                                LockDeviceAdminReceiver.requestLock(this@LockTimerService)
-                            }
-                        }
+                    val receiverReady = withContext(Dispatchers.Main) {
+                        if (activeRunId != runId) return@withContext false
                         registerScreenStateReceiver()
+                        true
                     }
+                    if (!receiverReady || !isActive || activeRunId != runId) return@launch
 
                     pinnedWatchJob?.cancel()
                     pinnedWatchJob = serviceScope.launch {
-                        pinnedExpiryHandler.awaitUnpinAndLock(screenInteractiveFlow)
+                        val watchOutcome = pinnedExpiryHandler.awaitUnpinAndLock(screenInteractiveFlow)
+                        if (watchOutcome == UnpinWatchOutcome.CANCELED) return@launch
+                        if (watchOutcome == UnpinWatchOutcome.LOCK_FAILED) {
+                            Log.w(TAG, "Failed to lock screen after app was unpinned")
+                            nm.notify(
+                                NOTIFICATION_ALERT_ID,
+                                notificationFactory.buildLockFailedNotification(),
+                            )
+                        }
                         withContext(Dispatchers.Main) {
                             if (activeRunId != runId) return@withContext
                             pinnedWatchJob = null
+                            expiryJob = null
                             cleanupPinnedShield()
                             timerRepository.updateState(TimerState.Idle)
                             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -463,12 +521,12 @@ class LockTimerService : Service() {
 
     private fun registerScreenStateReceiver() {
         unregisterScreenStateReceiver()
-        screenInteractiveFlow.value = appPinningController.isScreenInteractive()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 when (intent?.action) {
-                    Intent.ACTION_SCREEN_ON -> screenInteractiveFlow.value = true
-                    Intent.ACTION_SCREEN_OFF -> screenInteractiveFlow.value = false
+                    Intent.ACTION_SCREEN_ON,
+                    Intent.ACTION_SCREEN_OFF ->
+                        screenInteractiveFlow.value = appPinningController.isScreenInteractive()
                 }
             }
         }
@@ -484,8 +542,12 @@ class LockTimerService : Service() {
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
             screenStateReceiver = receiver
+            // Sample current state only after registering so a transition in between is never missed.
+            screenInteractiveFlow.value = appPinningController.isScreenInteractive()
         }.onFailure { e ->
             Log.w(TAG, "Failed to register screen state receiver", e)
+            // Avoid stalling awaitUnpinAndLock when screen-state broadcasts cannot be observed.
+            screenInteractiveFlow.value = true
         }
     }
 

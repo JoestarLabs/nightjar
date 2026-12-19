@@ -164,6 +164,19 @@ internal class TimerNotificationFactory(private val context: Context) {
             .build()
     }
 
+    /** Builds the alert notification posted when locking the screen fails (e.g. Device Admin disabled). */
+    fun buildLockFailedNotification(): Notification {
+        val localizedContext = getLocalizedContext()
+        val tapIntent = createMainActivityPendingIntent(requestCode = 4)
+        return NotificationCompat.Builder(context, NightjarApp.CHANNEL_ALERT_ID)
+            .setSmallIcon(R.drawable.ic_lock_notification)
+            .setContentTitle(localizedContext.getString(R.string.notification_lock_failed_title))
+            .setContentText(localizedContext.getString(R.string.notification_lock_failed_text))
+            .setContentIntent(tapIntent)
+            .setAutoCancel(true)
+            .build()
+    }
+
     private fun createMainActivityPendingIntent(requestCode: Int): PendingIntent =
         PendingIntent.getActivity(
             context,

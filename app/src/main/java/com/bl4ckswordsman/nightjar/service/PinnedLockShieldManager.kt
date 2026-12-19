@@ -50,9 +50,9 @@ class PinnedLockShieldManager(private val context: Context) {
     /** Whether the shield overlay window is currently attached. */
     val isShowing: Boolean get() = composeView != null
 
-    /** Attaches and displays the opaque shield overlay above the pinned app. */
-    fun show(onLockScreenClick: () -> Unit) {
-        if (composeView != null) return
+    /** Attaches and displays the opaque shield overlay above the pinned app. Returns true if attached. */
+    fun show(onLockScreenClick: () -> Unit): Boolean {
+        if (composeView != null) return true
 
         val owner = ServiceLifecycleOwner()
         owner.start()
@@ -71,14 +71,16 @@ class PinnedLockShieldManager(private val context: Context) {
         }
 
         val params = createLayoutParams()
-        try {
+        return try {
             windowManager.addView(view, params)
             this.lifecycleOwner = owner
             this.composeView = view
             this.layoutParams = params
+            true
         } catch (e: Exception) {
             Log.w(TAG, "Failed to attach pinned lock shield overlay", e)
             owner.stop()
+            false
         }
     }
 
