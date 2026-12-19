@@ -338,6 +338,30 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun pinnedAppProtection_toggleOnWithoutOverlayWithShizukuAuthorized_showsOverlayDialog() = runTest {
+        preferencesFlow.value = preferencesFlow.value.copy(pinnedAppProtectionEnabled = false)
+        val fakePinning = fakeAppPinningController(com.bl4ckswordsman.nightjar.service.ShizukuStatus.AUTHORIZED)
+        composeTestRule.setContent {
+            NightjarTheme {
+                SettingsScreen(
+                    onNavigateBack = {},
+                    timerViewModel = viewModel,
+                    appPinningController = fakePinning,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.settings_pinned_protection_title))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText(context.getString(R.string.dialog_overlay_title))
+            .assertIsDisplayed()
+        verify(mockDataSource, never()).savePinnedAppProtectionEnabled(true)
+    }
+
+    @Test
     fun shizukuRow_displaysStatusLabelForEachState() = runTest {
         val expectedByStatus = mapOf(
             com.bl4ckswordsman.nightjar.service.ShizukuStatus.NOT_INSTALLED to R.string.settings_perm_shizuku_not_installed,

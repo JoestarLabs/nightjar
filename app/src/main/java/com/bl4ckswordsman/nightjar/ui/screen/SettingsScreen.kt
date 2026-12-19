@@ -388,10 +388,7 @@ fun SettingsScreen(
                     checked = pinnedAppProtectionEnabled,
                     enabled = !timerIsRunning,
                     onCheckedChange = { isChecked ->
-                        if (isChecked &&
-                            !Settings.canDrawOverlays(context) &&
-                            shizukuStatus != ShizukuStatus.AUTHORIZED
-                        ) {
+                        if (isChecked && !Settings.canDrawOverlays(context)) {
                             showOverlayDialog = true
                         } else {
                             timerViewModel.setPinnedAppProtectionEnabled(isChecked)

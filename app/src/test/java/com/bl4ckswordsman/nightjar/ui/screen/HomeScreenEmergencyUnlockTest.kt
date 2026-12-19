@@ -3,9 +3,14 @@ package com.bl4ckswordsman.nightjar.ui.screen
 import android.content.Context
 import android.os.CancellationSignal
 import android.os.PowerManager
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import com.bl4ckswordsman.nightjar.R
@@ -214,5 +219,21 @@ class HomeScreenEmergencyUnlockTest {
         val startedService = shadowOf(app).nextStartedService
         assertNotNull(startedService)
         assertEquals(LockTimerService.ACTION_STOP, startedService.action)
+    }
+
+    @Test
+    fun pinnedShield_disablesStartButton_andDoesNotStartTimer() {
+        repository.updateState(TimerState.PinnedShield)
+        val fakeAuth = FakeDeviceCredentialAuthenticator(secure = true)
+        val vm = TimerViewModel(app, repository)
+        renderHomeScreen(vm, fakeAuth)
+
+        val startText = app.getString(R.string.btn_start_timer)
+        composeTestRule.onNode(hasText(startText), useUnmergedTree = true)
+            .assert(hasAnyAncestor(isNotEnabled()))
+            .performClick()
+        composeTestRule.mainClock.advanceTimeBy(300L)
+
+        assertNull(shadowOf(app).nextStartedService)
     }
 }

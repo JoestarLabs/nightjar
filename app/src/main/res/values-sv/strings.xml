@@ -154,15 +154,17 @@
     <string name="settings_perm_shizuku_authorized">Auktoriserad — automatisk avfästning aktiv</string>
     <string name="settings_perm_shizuku_permission_required">Körs — tryck för att auktorisera</string>
     <string name="settings_perm_shizuku_not_running">Installerad — tryck för att öppna Shizuku</string>
-    <string name="settings_perm_shizuku_not_installed">Inte installerad — låsskölden används som standard</string>
+    <string name="settings_perm_shizuku_not_installed">Inte installerad — låsskölden kräver behörigheten “Visa över andra appar”</string>
     <string name="dialog_shizuku_title">Valfri Shizuku-integration</string>
-    <string name="dialog_shizuku_body">Nightjar skyddar fästa appar automatiskt med en helskärms låssköld — ingen extra konfiguration krävs.\n\nOm du vill att Nightjar ska avfästa appar automatiskt och låsa direkt till PIN-skärmen, installera och starta Shizuku (via Trådlös felsökning eller root) och auktorisera Nightjar här.</string>
+    <string name="dialog_shizuku_body">Nightjar kan skydda fästa appar med en helskärms låssköld när du ger behörigheten “Visa över andra appar” — ingen root eller ADB krävs.\n\nOm du även vill att Nightjar ska avfästa appar automatiskt och låsa direkt till PIN-skärmen, installera och starta Shizuku (via Trådlös felsökning eller root) och auktorisera Nightjar här.</string>
     <string name="dialog_shizuku_body_active">Shizuku körs och är auktoriserad. När timern löper ut medan en app är fäst avfäster Nightjar den automatiskt och låser skärmen.</string>
     <string name="dialog_shizuku_learn_more">Hämta Shizuku</string>
     <string name="pinned_shield_title">Tiden är slut</string>
-    <string name="pinned_shield_desc">Avfäst den här appen för att låsa upp enheten.</string>
+    <string name="pinned_shield_desc">Avfäst den här appen för att låsa enheten.</string>
     <string name="pinned_shield_lock_btn">Lås skärmen</string>
     <string name="status_pinned_shield">Tiden är slut — avfäst appen</string>
     <string name="notification_pinned_shield_title">Tiden är slut</string>
     <string name="notification_pinned_shield_text">Avfäst appen för att låsa skärmen</string>
+    <string name="notification_lock_failed_title">Kunde inte låsa skärmen</string>
+    <string name="notification_lock_failed_text">Kontrollera att Enhetsadministratör fortfarande är aktiverad i Nightjar</string>
 </resources>

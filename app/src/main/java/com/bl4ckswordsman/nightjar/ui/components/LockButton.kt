@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -42,6 +43,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -68,6 +71,7 @@ fun LockButton(
     modifier: Modifier = Modifier,
     isFinishing: Boolean = false,
     isLocked: Boolean = false,
+    enabled: Boolean = true,
     onRevealSlider: (() -> Unit)? = null,
     onLockedShortTap: (() -> Unit)? = null,
 ) {
@@ -124,7 +128,7 @@ fun LockButton(
     val currentOnRevealSlider by rememberUpdatedState(onRevealSlider)
     val currentOnLockedShortTap by rememberUpdatedState(onLockedShortTap)
 
-    val pointerModifier = if (isLocked && onRevealSlider != null) {
+    val pointerModifier = if (enabled && isLocked && onRevealSlider != null) {
         Modifier.pointerInput(isLocked) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -165,13 +169,15 @@ fun LockButton(
 
     ExtendedFloatingActionButton(
         onClick = {
-            if (!isLocked) onClick()
+            if (enabled && !isLocked) onClick()
         },
         interactionSource = interactionSource,
         containerColor = containerColor,
         contentColor = contentColor,
         shape = RoundedCornerShape(percent = cornerPercent),
         modifier = modifier
+            .alpha(if (enabled) 1f else 0.5f)
+            .semantics { if (!enabled) disabled() }
             .then(pointerModifier)
             .graphicsLayer { translationX = shakeOffsetX.value }
             .scale(scale),
