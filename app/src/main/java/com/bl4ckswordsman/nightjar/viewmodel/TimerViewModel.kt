@@ -69,6 +69,16 @@ class TimerViewModel @Inject constructor(
     /** Whether sunset audio alert (chime) is enabled. */
     val sunsetAudioEnabled: StateFlow<Boolean> = _sunsetAudioEnabled.asStateFlow()
 
+    private val _requirePinToStop = MutableStateFlow(false)
+
+    /** Whether stopping a committed timer requires device credential verification. */
+    val requirePinToStop: StateFlow<Boolean> = _requirePinToStop.asStateFlow()
+
+    private val _pinnedAppProtectionEnabled = MutableStateFlow(true)
+
+    /** Whether pinned-app protection (auto-unpin / overlay shield) is enabled on timer expiry. */
+    val pinnedAppProtectionEnabled: StateFlow<Boolean> = _pinnedAppProtectionEnabled.asStateFlow()
+
     /** Sets the idle dial duration in seconds, clamped between minimum and maximum bounds. */
     fun setSelectedSeconds(seconds: Long) {
         _selectedSeconds.longValue = seconds.coerceIn(MIN_SECONDS, MAX_SECONDS)
@@ -113,6 +123,20 @@ class TimerViewModel @Inject constructor(
     fun setSunsetAudioEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.preferencesDataSource.saveSunsetAudioEnabled(enabled)
+        }
+    }
+
+    /** Enables or disables requiring the device PIN/pattern/password to stop a committed timer. */
+    fun setRequirePinToStop(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferencesDataSource.saveRequirePinToStop(enabled)
+        }
+    }
+
+    /** Enables or disables pinned-app protection (Shizuku auto-unpin / overlay shield) on expiry. */
+    fun setPinnedAppProtectionEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferencesDataSource.savePinnedAppProtectionEnabled(enabled)
         }
     }
 
@@ -161,6 +185,9 @@ class TimerViewModel @Inject constructor(
                 _sunsetAnimation.value = prefs.sunsetAnimation
                 _sunsetDurationSeconds.value = prefs.sunsetDurationSeconds
                 _sunsetAudioEnabled.value = prefs.sunsetAudioEnabled
+                // Restore kid-proofing settings
+                _requirePinToStop.value = prefs.requirePinToStop
+                _pinnedAppProtectionEnabled.value = prefs.pinnedAppProtectionEnabled
                 // Only update selected seconds if timer is not running
                 if (repository.currentState is TimerState.Idle) {
                     setSelectedSeconds(prefs.lastDurationSeconds)

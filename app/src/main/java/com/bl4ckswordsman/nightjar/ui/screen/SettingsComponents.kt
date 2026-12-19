@@ -431,3 +431,166 @@ internal fun OverlayPermissionDialog(
         }
     )
 }
+
+/**
+ * Permission row for optional integrations (e.g. Shizuku) using a neutral tint when inactive
+ * rather than an error color so users are not alarmed by missing optional tools.
+ */
+@Composable
+internal fun SettingsOptionalPermissionRow(
+    title: String,
+    description: String,
+    statusText: String,
+    icon: ImageVector,
+    authorized: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val statusColor = if (authorized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    SettingsListItem(
+        title = title,
+        leadingIcon = icon,
+        leadingIconTint = statusColor,
+        supportingContent = {
+            Column {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = statusColor,
+                    fontWeight = if (authorized) FontWeight.Bold else FontWeight.Medium
+                )
+            }
+        },
+        trailingContent = if (authorized) {
+            {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        } else null,
+        modifier = modifier.clickable(onClick = onClick)
+    )
+}
+
+/**
+ * Dialog informing the user that a device PIN, pattern, or password must be configured in
+ * Android Settings before enabling PIN-protected timer stop.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun NoDeviceLockDialog(
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.dialog_no_device_lock_title),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.dialog_no_device_lock_body),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onOpenSettings,
+                shapes = ButtonDefaults.shapes(
+                    shape = CircleShape,
+                    pressedShape = RoundedCornerShape(percent = 18)
+                )
+            ) {
+                Text(stringResource(R.string.dialog_btn_open_settings))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(
+                    shape = CircleShape,
+                    pressedShape = RoundedCornerShape(percent = 18)
+                )
+            ) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
+/**
+ * Dialog explaining optional Shizuku integration for automatic unpinning on timer expiry.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ShizukuInfoDialog(
+    authorized: Boolean,
+    onLearnMore: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.dialog_shizuku_title),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(
+                    if (authorized) R.string.dialog_shizuku_body_active
+                    else R.string.dialog_shizuku_body
+                ),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            if (!authorized) {
+                TextButton(
+                    onClick = onLearnMore,
+                    shapes = ButtonDefaults.shapes(
+                        shape = CircleShape,
+                        pressedShape = RoundedCornerShape(percent = 18)
+                    )
+                ) {
+                    Text(stringResource(R.string.dialog_shizuku_learn_more))
+                }
+            } else {
+                TextButton(
+                    onClick = onDismiss,
+                    shapes = ButtonDefaults.shapes(
+                        shape = CircleShape,
+                        pressedShape = RoundedCornerShape(percent = 18)
+                    )
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            }
+        },
+        dismissButton = if (!authorized) {
+            {
+                TextButton(
+                    onClick = onDismiss,
+                    shapes = ButtonDefaults.shapes(
+                        shape = CircleShape,
+                        pressedShape = RoundedCornerShape(percent = 18)
+                    )
+                ) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        } else null
+    )
+}

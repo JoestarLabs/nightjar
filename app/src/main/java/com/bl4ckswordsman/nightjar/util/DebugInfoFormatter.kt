@@ -1,5 +1,6 @@
 package com.bl4ckswordsman.nightjar.util
 
+import android.app.KeyguardManager
 import android.app.LocaleManager
 import android.app.NotificationManager
 import android.content.Context
@@ -10,6 +11,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.bl4ckswordsman.nightjar.BuildConfig
 import com.bl4ckswordsman.nightjar.receiver.LockDeviceAdminReceiver
+import com.bl4ckswordsman.nightjar.service.AndroidAppPinningController
 import java.io.IOException
 
 /**
@@ -34,6 +36,8 @@ data class DebugInfo(
     val notificationsEnabled: Boolean,
     val overlayEnabled: Boolean,
     val promotedNotificationsAllowed: Boolean?,
+    val deviceSecure: Boolean = false,
+    val shizukuStatus: String = "unknown",
 )
 
 /**
@@ -74,6 +78,11 @@ object DebugInfoFormatter {
             null
         }
 
+        val deviceSecure = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+        val shizukuStatus = runCatching {
+            AndroidAppPinningController(context.applicationContext).getShizukuStatus().name
+        }.getOrDefault("unknown")
+
         return DebugInfo(
             appVersionName = BuildConfig.VERSION_NAME,
             appVersionCode = BuildConfig.VERSION_CODE,
@@ -93,6 +102,8 @@ object DebugInfoFormatter {
             notificationsEnabled = notificationsEnabled,
             overlayEnabled = Settings.canDrawOverlays(context),
             promotedNotificationsAllowed = promotedAllowed,
+            deviceSecure = deviceSecure,
+            shizukuStatus = shizukuStatus,
         )
     }
 
@@ -121,6 +132,8 @@ object DebugInfoFormatter {
         if (info.promotedNotificationsAllowed != null) {
             append(", PromotedNotifications=${info.promotedNotificationsAllowed}")
         }
+        append(", DeviceSecure=${info.deviceSecure}")
+        append(", Shizuku=${info.shizukuStatus}")
     }
 
     /**
