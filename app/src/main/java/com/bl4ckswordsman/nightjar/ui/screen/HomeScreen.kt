@@ -408,11 +408,17 @@ fun HomeScreen(
 
                 com.bl4ckswordsman.nightjar.ui.components.EmergencyUnlockSlider(
                     onConfirmUnlock = {
+                        val liveRunning = viewModel.timerState.value as? TimerState.Running
+                        if (liveRunning == null) {
+                            showEmergencySheet = false
+                            return@EmergencyUnlockSlider
+                        }
                         if (!requiresPinNow) {
                             exitHint = DialExit.EmergencyUnlock
                             viewModel.stopTimer(force = true)
                             showEmergencySheet = false
                         } else if (!isAuthenticating) {
+                            val expectedStartedAt = liveRunning.startedAtMillis
                             isAuthenticating = true
                             val signal = CancellationSignal()
                             activeAuthSignal = signal
@@ -422,8 +428,16 @@ fun HomeScreen(
                                 subtitle = authSubtitle,
                                 cancellationSignal = signal,
                             ) { outcome, errorMsg ->
+                                if (activeAuthSignal !== signal || signal.isCanceled) return@authenticate
                                 activeAuthSignal = null
                                 isAuthenticating = false
+                                val currentState = viewModel.timerState.value
+                                val sameRunningTimer = currentState is TimerState.Running &&
+                                    currentState.startedAtMillis == expectedStartedAt
+                                if (!sameRunningTimer) {
+                                    showEmergencySheet = false
+                                    return@authenticate
+                                }
                                 when (outcome) {
                                     DeviceAuthOutcome.AUTHENTICATED,
                                     DeviceAuthOutcome.NO_CREDENTIAL_ENROLLED -> {
