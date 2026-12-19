@@ -89,12 +89,6 @@ class LockTimerService : Service() {
     private var screenStateReceiver: BroadcastReceiver? = null
     private val screenInteractiveFlow = MutableStateFlow(true)
     private val notificationFactory by lazy { TimerNotificationFactory(this) }
-    private var activeAlertReason: AlertReason? = null
-
-    private enum class AlertReason {
-        LOCK_FAILED,
-        SHIELD_UNAVAILABLE,
-    }
 
 
     // Sensor-based tilt detection
@@ -203,7 +197,7 @@ class LockTimerService : Service() {
         expiryJob?.cancel()
         expiryJob = null
         cleanupPinnedShield()
-        activeAlertReason = null
+        clearFailureNotifications()
         unregisterSensor()
         overlayManager?.dismiss()
         val startedAt = System.currentTimeMillis()
@@ -374,7 +368,7 @@ class LockTimerService : Service() {
         cleanupPinnedShield()
         unregisterSensor()
         overlayManager?.dismiss()
-        activeAlertReason = null
+        clearFailureNotifications()
         nm.cancel(NOTIFICATION_ALERT_ID)
         timerRepository.updateState(TimerState.Idle)
         serviceScope.launch {
@@ -409,7 +403,7 @@ class LockTimerService : Service() {
         expiryJob = serviceScope.launch {
             withContext(Dispatchers.Main) {
                 if (activeRunId != runId) return@withContext
-                activeAlertReason = null
+                clearFailureNotifications()
                 nm.cancel(NOTIFICATION_ALERT_ID)
                 unregisterSensor()
                 overlayManager?.dismiss()
@@ -459,8 +453,7 @@ class LockTimerService : Service() {
                     withContext(Dispatchers.Main) {
                         if (activeRunId != runId) return@withContext
                         Log.w(TAG, "Failed to lock screen on timer expiry")
-                        activeAlertReason = AlertReason.LOCK_FAILED
-                        nm.notify(NOTIFICATION_ALERT_ID, notificationFactory.buildLockFailedNotification())
+                        nm.notify(NOTIFICATION_LOCK_FAILED_ID, notificationFactory.buildLockFailedNotification())
                         expiryJob = null
                         timerRepository.updateState(TimerState.Idle)
                         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -476,9 +469,8 @@ class LockTimerService : Service() {
 
                         if (lockFailed) {
                             Log.w(TAG, "Failed to lock screen on pinned expiry; retaining shield protection")
-                            activeAlertReason = AlertReason.LOCK_FAILED
                             nm.notify(
-                                NOTIFICATION_ALERT_ID,
+                                NOTIFICATION_LOCK_FAILED_ID,
                                 notificationFactory.buildLockFailedNotification(),
                             )
                         }
@@ -496,10 +488,9 @@ class LockTimerService : Service() {
                             shown
                         }
 
-                        if (!shieldAttached && !lockFailed) {
-                            activeAlertReason = AlertReason.SHIELD_UNAVAILABLE
+                        if (!shieldAttached) {
                             nm.notify(
-                                NOTIFICATION_ALERT_ID,
+                                NOTIFICATION_SHIELD_UNAVAILABLE_ID,
                                 notificationFactory.buildShieldUnavailableNotification(),
                             )
                         }
@@ -521,18 +512,15 @@ class LockTimerService : Service() {
                                 when (watchOutcome) {
                                     UnpinWatchOutcome.LOCK_FAILED -> {
                                         Log.w(TAG, "Failed to lock screen after app was unpinned")
-                                        activeAlertReason = AlertReason.LOCK_FAILED
+                                        nm.cancel(NOTIFICATION_SHIELD_UNAVAILABLE_ID)
                                         nm.notify(
-                                            NOTIFICATION_ALERT_ID,
+                                            NOTIFICATION_LOCK_FAILED_ID,
                                             notificationFactory.buildLockFailedNotification(),
                                         )
                                     }
 
                                     UnpinWatchOutcome.LOCKED -> {
-                                        if (activeAlertReason != null) {
-                                            activeAlertReason = null
-                                            nm.cancel(NOTIFICATION_ALERT_ID)
-                                        }
+                                        clearFailureNotifications()
                                     }
 
                                     UnpinWatchOutcome.CANCELED -> return@withContext
@@ -569,9 +557,8 @@ class LockTimerService : Service() {
                             val attached = pinnedShieldManager?.show {
                                 LockDeviceAdminReceiver.requestLock(this@LockTimerService)
                             } == true
-                            if (attached && activeAlertReason == AlertReason.SHIELD_UNAVAILABLE) {
-                                activeAlertReason = null
-                                nm.cancel(NOTIFICATION_ALERT_ID)
+                            if (attached) {
+                                nm.cancel(NOTIFICATION_SHIELD_UNAVAILABLE_ID)
                             }
                         }
                     }
@@ -610,6 +597,11 @@ class LockTimerService : Service() {
         pinnedWatchJob = null
         unregisterScreenStateReceiver()
         pinnedShieldManager?.dismiss()
+    }
+
+    private fun clearFailureNotifications() {
+        nm.cancel(NOTIFICATION_LOCK_FAILED_ID)
+        nm.cancel(NOTIFICATION_SHIELD_UNAVAILABLE_ID)
     }
 
     // ── 1-minute alert ────────────────────────────────────────────────────────
@@ -663,6 +655,8 @@ class LockTimerService : Service() {
         const val EXTRA_FORCE_STOP = "extra_force_stop"
         private const val NOTIFICATION_ID = 1001
         private const val NOTIFICATION_ALERT_ID = 1002
+        private const val NOTIFICATION_LOCK_FAILED_ID = 1003
+        private const val NOTIFICATION_SHIELD_UNAVAILABLE_ID = 1004
         private const val ONE_MINUTE_SECONDS = 60L
         private const val NOTIFICATION_UPDATE_MIN_INTERVAL_SECONDS = 15L
         private const val NOTIFICATION_PROGRESS_STEPS = 20L
