@@ -3,6 +3,7 @@
 package com.bl4ckswordsman.nightjar.ui.screen
 
 import android.Manifest
+import android.os.CancellationSignal
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -35,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -58,6 +60,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.data.TimerState
 import com.bl4ckswordsman.nightjar.receiver.LockDeviceAdminReceiver
+import com.bl4ckswordsman.nightjar.security.AndroidDeviceCredentialAuthenticator
+import com.bl4ckswordsman.nightjar.security.DeviceAuthOutcome
+import com.bl4ckswordsman.nightjar.security.DeviceCredentialAuthenticator
 import com.bl4ckswordsman.nightjar.ui.animation.liquidRipple
 import com.bl4ckswordsman.nightjar.ui.effects.EffectsQuality
 import com.bl4ckswordsman.nightjar.ui.effects.rememberEffectsQuality
@@ -80,6 +85,7 @@ import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
  * @param viewModel Shared [TimerViewModel] managing timer state and actions.
  * @param onNavigateToSettings Navigation callback to open the settings screen.
  * @param modifier Modifier applied to the root screen layout.
+ * @param deviceAuthenticator Verifies device credentials for PIN-protected emergency unlock.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,14 +93,17 @@ fun HomeScreen(
     viewModel: TimerViewModel,
     onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    deviceAuthenticator: DeviceCredentialAuthenticator = remember { AndroidDeviceCredentialAuthenticator() },
 ) {
     val timerState by viewModel.timerState.collectAsStateWithLifecycle()
     val commitmentMode by viewModel.commitmentMode.collectAsStateWithLifecycle()
+    val requirePinToStop by viewModel.requirePinToStop.collectAsStateWithLifecycle()
     val presets by viewModel.presets.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val isRunning = timerState is TimerState.Running
     val isFinished = timerState is TimerState.Finished
+    val isPinnedShield = timerState is TimerState.PinnedShield
 
     val runningState = timerState as? TimerState.Running
     val runningSeconds = runningState?.remainingSeconds
@@ -106,10 +115,22 @@ fun HomeScreen(
     var showAdminDialog by rememberSaveable { mutableStateOf(false) }
     var showDurationSheet by rememberSaveable { mutableStateOf(false) }
     var showEmergencySheet by rememberSaveable { mutableStateOf(false) }
+    var isAuthenticating by remember { mutableStateOf(false) }
+    var activeAuthSignal by remember { mutableStateOf<CancellationSignal?>(null) }
 
     LaunchedEffect(isRunning) {
         if (!isRunning) {
+            activeAuthSignal?.cancel()
+            activeAuthSignal = null
+            isAuthenticating = false
             showEmergencySheet = false
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            activeAuthSignal?.cancel()
+            activeAuthSignal = null
         }
     }
 
@@ -183,7 +204,7 @@ fun HomeScreen(
                 actions = {
                     FilledTonalIconButton(
                         onClick = onNavigateToSettings,
-                        enabled = !isRunning,
+                        enabled = !isRunning && !isPinnedShield,
                         shapes = IconButtonDefaults.shapes(
                             shape = androidx.compose.foundation.shape.CircleShape,
                             pressedShape = RoundedCornerShape(percent = 18)
@@ -262,14 +283,14 @@ fun HomeScreen(
 
                 // ── Preset chips ──────────────────────────────────────────────────
                 AnimatedVisibility(
-                    visible = !isRunning && !isFinished,
+                    visible = !isRunning && !isFinished && !isPinnedShield,
                     enter = fadeIn() + slideInVertically { it / 2 },
                     exit = fadeOut(),
                 ) {
                     PresetChips(
                         selectedSeconds = viewModel.selectedSeconds,
                         onPresetSelected = { viewModel.setSelectedSeconds(it) },
-                        enabled = !isRunning,
+                        enabled = !isRunning && !isPinnedShield,
                         presets = presets,
                     )
                 }
@@ -280,6 +301,7 @@ fun HomeScreen(
                 StatusChip(
                     isRunning = isRunning,
                     isFinishing = isFinished,
+                    isPinnedShield = isPinnedShield,
                 )
 
                 Spacer(Modifier.height(16.dp))
@@ -289,9 +311,11 @@ fun HomeScreen(
                 // ── Start / Stop button ───────────────────────────────────────────
                 LockButton(
                     isRunning = isRunning,
-                    isFinishing = isFinished,
+                    isFinishing = isFinished || isPinnedShield,
                     isLocked = isRunning && commitmentMode,
+                    enabled = !isPinnedShield && !isFinished,
                     onClick = {
+                        if (isPinnedShield || isFinished) return@LockButton
                         when {
                             isRunning -> {
                                 exitHint = DialExit.Stop
@@ -334,8 +358,17 @@ fun HomeScreen(
     }
 
     if (showEmergencySheet) {
+        val requiresPinNow = requirePinToStop && deviceAuthenticator.isDeviceSecure(context)
+        val authTitle = stringResource(R.string.auth_stop_timer_title)
+        val authSubtitle = stringResource(R.string.auth_stop_timer_subtitle)
+
         androidx.compose.material3.ModalBottomSheet(
-            onDismissRequest = { showEmergencySheet = false },
+            onDismissRequest = {
+                activeAuthSignal?.cancel()
+                activeAuthSignal = null
+                isAuthenticating = false
+                showEmergencySheet = false
+            },
             sheetState = androidx.compose.material3.rememberBottomSheetState(
                 initialValue = androidx.compose.material3.SheetValue.Hidden,
                 enabledValues = setOf(
@@ -362,7 +395,10 @@ fun HomeScreen(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    text = stringResource(R.string.sheet_emergency_unlock_desc),
+                    text = stringResource(
+                        if (requiresPinNow) R.string.sheet_emergency_unlock_pin_desc
+                        else R.string.sheet_emergency_unlock_desc
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -372,11 +408,66 @@ fun HomeScreen(
 
                 com.bl4ckswordsman.nightjar.ui.components.EmergencyUnlockSlider(
                     onConfirmUnlock = {
-                        exitHint = DialExit.EmergencyUnlock
-                        viewModel.stopTimer(force = true)
-                        showEmergencySheet = false
+                        val liveRunning = viewModel.timerState.value as? TimerState.Running
+                        if (liveRunning == null) {
+                            showEmergencySheet = false
+                            return@EmergencyUnlockSlider
+                        }
+                        if (!requiresPinNow) {
+                            exitHint = DialExit.EmergencyUnlock
+                            viewModel.stopTimer(force = true)
+                            showEmergencySheet = false
+                        } else if (!isAuthenticating) {
+                            val expectedStartedAt = liveRunning.startedAtMillis
+                            isAuthenticating = true
+                            val signal = CancellationSignal()
+                            activeAuthSignal = signal
+                            deviceAuthenticator.authenticate(
+                                context = context,
+                                title = authTitle,
+                                subtitle = authSubtitle,
+                                cancellationSignal = signal,
+                            ) { outcome, errorMsg ->
+                                if (activeAuthSignal !== signal || signal.isCanceled) return@authenticate
+                                activeAuthSignal = null
+                                isAuthenticating = false
+                                val currentState = viewModel.timerState.value
+                                val sameRunningTimer = currentState is TimerState.Running &&
+                                    currentState.startedAtMillis == expectedStartedAt
+                                if (!sameRunningTimer) {
+                                    showEmergencySheet = false
+                                    return@authenticate
+                                }
+                                when (outcome) {
+                                    DeviceAuthOutcome.AUTHENTICATED,
+                                    DeviceAuthOutcome.NO_CREDENTIAL_ENROLLED -> {
+                                        exitHint = DialExit.EmergencyUnlock
+                                        viewModel.stopTimer(force = true)
+                                        showEmergencySheet = false
+                                    }
+
+                                    DeviceAuthOutcome.CANCELED -> {
+                                        showEmergencySheet = false
+                                    }
+
+                                    DeviceAuthOutcome.ERROR -> {
+                                        showEmergencySheet = false
+                                        if (!errorMsg.isNullOrBlank()) {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                errorMsg,
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     onCancel = {
+                        activeAuthSignal?.cancel()
+                        activeAuthSignal = null
+                        isAuthenticating = false
                         showEmergencySheet = false
                     }
                 )

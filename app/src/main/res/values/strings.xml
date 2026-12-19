@@ -105,9 +105,9 @@
     <string name="settings_sunset_audio_title">Sunset sound alert</string>
     <string name="settings_sunset_audio_desc">Play a gentle chime when the sunset warning begins</string>
     <string name="settings_perm_overlay">Display over other apps</string>
-    <string name="settings_perm_overlay_desc">Required to show the sunset warning over other apps</string>
+    <string name="settings_perm_overlay_desc">Required to show the sunset warning and pinned-app lock shield over other apps</string>
     <string name="dialog_overlay_title">Enable Overlay Warning</string>
-    <string name="dialog_overlay_body">To show the sunset warning overlay when the timer is ending, Nightjar needs permission to display over other apps. You will be redirected to Android Settings to enable it.</string>
+    <string name="dialog_overlay_body">To show the sunset warning or pinned-app lock shield over other apps, Nightjar needs permission to display over other apps. You will be redirected to Android Settings to enable it.</string>
     <string name="sunset_warning_text">Time is almost up!</string>
     <string name="settings_about_version_desc">Nightjar for Android</string>
     <string name="settings_about_github">GitHub (JoestarLabs)</string>
@@ -124,6 +124,7 @@
     <string name="slider_release_to_cancel">Release to cancel</string>
     <string name="sheet_emergency_unlock_title">Emergency Stop Timer</string>
     <string name="sheet_emergency_unlock_desc">Commitment mode is active. Slide the track to override and stop the timer.</string>
+    <string name="sheet_emergency_unlock_pin_desc">Commitment mode is active. Slide the track and enter your device PIN, pattern, or password to stop the timer.</string>
 
     <!-- Duration Picker Sheet -->
     <string name="duration_picker_title">Set Custom Duration</string>
@@ -138,4 +139,34 @@
     <string name="duration_picker_set">Set Timer</string>
     <string name="duration_picker_increment_cd">Increment %1$s</string>
     <string name="duration_picker_decrement_cd">Decrement %1$s</string>
+
+    <!-- Kid-proofing: Device PIN & App Pinning Protection -->
+    <string name="settings_require_pin_title">Require device PIN to stop</string>
+    <string name="settings_require_pin_desc">Ask for your device PIN, pattern, or password after sliding to stop a committed timer</string>
+    <string name="settings_pinned_protection_title">Pinned app protection</string>
+    <string name="settings_pinned_protection_desc">Block pinned apps with a lock shield when the timer ends, and auto-unpin if Shizuku is authorized</string>
+    <string name="auth_stop_timer_title">Stop locked timer</string>
+    <string name="auth_stop_timer_subtitle">Confirm your device PIN, pattern, or password</string>
+    <string name="dialog_no_device_lock_title">No screen lock set</string>
+    <string name="dialog_no_device_lock_body">Set a device PIN, pattern, or password in Android Settings before requiring it to stop a locked timer.</string>
+    <string name="settings_perm_shizuku">Shizuku (optional)</string>
+    <string name="settings_perm_shizuku_desc">Allows Nightjar to automatically unpin apps when the timer ends</string>
+    <string name="settings_perm_shizuku_authorized">Authorized — auto-unpin active</string>
+    <string name="settings_perm_shizuku_permission_required">Running — tap to authorize</string>
+    <string name="settings_perm_shizuku_not_running">Installed — tap to open Shizuku</string>
+    <string name="settings_perm_shizuku_not_installed">Not installed — overlay shield requires “Display over other apps” permission</string>
+    <string name="dialog_shizuku_title">Optional Shizuku Integration</string>
+    <string name="dialog_shizuku_body">Nightjar can protect pinned apps with a full-screen lock shield once you grant the “Display over other apps” permission — no root or ADB required.\n\nIf you also want Nightjar to automatically unpin apps and lock straight to the PIN screen, install and start Shizuku (via Wireless Debugging or root), then authorize Nightjar here.</string>
+    <string name="dialog_shizuku_body_active">Shizuku is running and authorized. When the timer expires while an app is pinned, Nightjar will automatically unpin it and lock the screen.</string>
+    <string name="dialog_shizuku_learn_more">Get Shizuku</string>
+    <string name="pinned_shield_title">Time\'s up</string>
+    <string name="pinned_shield_desc">Unpin this app to lock your device.</string>
+    <string name="pinned_shield_lock_btn">Lock screen</string>
+    <string name="status_pinned_shield">Time\'s up — unpin app</string>
+    <string name="notification_pinned_shield_title">Time\'s up</string>
+    <string name="notification_pinned_shield_text">Unpin the app to lock the screen</string>
+    <string name="notification_lock_failed_title">Couldn\'t lock screen</string>
+    <string name="notification_lock_failed_text">Check that Device Admin is still enabled in Nightjar</string>
+    <string name="notification_shield_unavailable_title">Lock shield unavailable</string>
+    <string name="notification_shield_unavailable_text">Grant “Display over other apps” to block pinned apps. Unpin to lock the screen.</string>
 </resources>

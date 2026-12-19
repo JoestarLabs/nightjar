@@ -35,6 +35,9 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Pin
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.DropdownMenuItem
@@ -79,6 +82,11 @@ import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.data.SunsetAnimation
 import com.bl4ckswordsman.nightjar.data.TimerState
 import com.bl4ckswordsman.nightjar.receiver.LockDeviceAdminReceiver
+import com.bl4ckswordsman.nightjar.security.AndroidDeviceCredentialAuthenticator
+import com.bl4ckswordsman.nightjar.security.DeviceCredentialAuthenticator
+import com.bl4ckswordsman.nightjar.service.AndroidAppPinningController
+import com.bl4ckswordsman.nightjar.service.AppPinningController
+import com.bl4ckswordsman.nightjar.service.ShizukuStatus
 import com.bl4ckswordsman.nightjar.ui.components.SunsetAnimationPreviewDialog
 import com.bl4ckswordsman.nightjar.ui.components.SunsetAnimationDisplayOrder
 import com.bl4ckswordsman.nightjar.ui.components.labelRes
@@ -92,11 +100,13 @@ import kotlinx.coroutines.withContext
  * Settings and customization screen for Nightjar.
  *
  * Provides controls for commitment mode, custom duration presets, sunset warning options,
- * language preferences, and open source attribution.
+ * kid-proofing options, language preferences, and open source attribution.
  *
  * @param onNavigateBack Callback invoked when navigating back from the settings screen.
  * @param modifier Modifier applied to the root layout.
  * @param timerViewModel [TimerViewModel] instance providing timer configuration state.
+ * @param deviceAuthenticator Verifies whether a device screen lock is configured.
+ * @param appPinningController Queries and authorizes optional Shizuku app-unpinning support.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -104,12 +114,18 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     timerViewModel: TimerViewModel = viewModel(),
+    deviceAuthenticator: DeviceCredentialAuthenticator = remember { AndroidDeviceCredentialAuthenticator() },
+    appPinningController: AppPinningController = LocalContext.current.let { ctx ->
+        remember(ctx.applicationContext) { AndroidAppPinningController(ctx.applicationContext) }
+    },
 ) {
     val context = LocalContext.current
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
     val commitmentMode by timerViewModel.commitmentMode.collectAsStateWithLifecycle()
+    val requirePinToStop by timerViewModel.requirePinToStop.collectAsStateWithLifecycle()
+    val pinnedAppProtectionEnabled by timerViewModel.pinnedAppProtectionEnabled.collectAsStateWithLifecycle()
     val timerState by timerViewModel.timerState.collectAsStateWithLifecycle()
-    val timerIsRunning = timerState is TimerState.Running
+    val timerIsRunning = timerState is TimerState.Running || timerState is TimerState.PinnedShield
     val presetsState by timerViewModel.presets.collectAsStateWithLifecycle()
 
     val sunsetModeEnabled by timerViewModel.sunsetModeEnabled.collectAsStateWithLifecycle()
@@ -120,6 +136,8 @@ fun SettingsScreen(
     var showPresetsDialog by rememberSaveable { mutableStateOf(false) }
     var showOverlayDialog by rememberSaveable { mutableStateOf(false) }
     var showAnimationPreview by rememberSaveable { mutableStateOf(false) }
+    var showNoDeviceLockDialog by rememberSaveable { mutableStateOf(false) }
+    var showShizukuDialog by rememberSaveable { mutableStateOf(false) }
 
     val onSelectSunsetAnimation: (SunsetAnimation) -> Unit = { anim ->
         if (anim != SunsetAnimation.OFF) {
@@ -134,6 +152,7 @@ fun SettingsScreen(
     }
 
     // Trigger state to force recomposition when returning to settings screen (on resume)
+    // or when Shizuku binder/permission state changes.
     var refreshTrigger by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -149,6 +168,14 @@ fun SettingsScreen(
         }
     }
 
+    DisposableEffect(appPinningController) {
+        val unregister = appPinningController.registerShizukuListeners(
+            onBinderChanged = { refreshTrigger++ },
+            onPermissionResult = { _, _ -> refreshTrigger++ },
+        )
+        onDispose { unregister() }
+    }
+
     val selectedLocaleTag = remember(refreshTrigger) {
         localeManager.applicationLocales.toLanguageTags().takeIf { it.isNotEmpty() } ?: ""
     }
@@ -160,6 +187,7 @@ fun SettingsScreen(
         ) == PackageManager.PERMISSION_GRANTED
     }
     val overlayEnabled = remember(refreshTrigger) { Settings.canDrawOverlays(context) }
+    val shizukuStatus = remember(refreshTrigger) { appPinningController.getShizukuStatus() }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -285,6 +313,40 @@ fun SettingsScreen(
                         startActivitySafely(context, intent)
                     }
                 )
+
+                val shizukuStatusText = when (shizukuStatus) {
+                    ShizukuStatus.AUTHORIZED -> stringResource(R.string.settings_perm_shizuku_authorized)
+                    ShizukuStatus.PERMISSION_REQUIRED -> stringResource(R.string.settings_perm_shizuku_permission_required)
+                    ShizukuStatus.NOT_RUNNING -> stringResource(R.string.settings_perm_shizuku_not_running)
+                    ShizukuStatus.NOT_INSTALLED -> stringResource(R.string.settings_perm_shizuku_not_installed)
+                }
+
+                SettingsOptionalPermissionRow(
+                    title = stringResource(R.string.settings_perm_shizuku),
+                    description = stringResource(R.string.settings_perm_shizuku_desc),
+                    statusText = shizukuStatusText,
+                    icon = Icons.Rounded.Security,
+                    authorized = shizukuStatus == ShizukuStatus.AUTHORIZED,
+                    onClick = {
+                        when (shizukuStatus) {
+                            ShizukuStatus.PERMISSION_REQUIRED ->
+                                appPinningController.requestShizukuPermission(SHIZUKU_REQUEST_CODE)
+
+                            ShizukuStatus.NOT_RUNNING -> {
+                                val launchIntent = context.packageManager
+                                    .getLaunchIntentForPackage(AndroidAppPinningController.SHIZUKU_PACKAGE_NAME)
+                                if (launchIntent != null) {
+                                    startActivitySafely(context, launchIntent)
+                                } else {
+                                    showShizukuDialog = true
+                                }
+                            }
+
+                            ShizukuStatus.NOT_INSTALLED,
+                            ShizukuStatus.AUTHORIZED -> showShizukuDialog = true
+                        }
+                    }
+                )
             }
 
             Spacer(Modifier.height(16.dp))
@@ -300,6 +362,38 @@ fun SettingsScreen(
                     checked = commitmentMode,
                     enabled = !timerIsRunning,
                     onCheckedChange = { timerViewModel.setCommitmentMode(it) }
+                )
+
+                if (commitmentMode) {
+                    SettingsToggleRow(
+                        title = stringResource(R.string.settings_require_pin_title),
+                        description = stringResource(R.string.settings_require_pin_desc),
+                        icon = Icons.Rounded.Pin,
+                        checked = requirePinToStop,
+                        enabled = !timerIsRunning,
+                        onCheckedChange = { isChecked ->
+                            if (isChecked && !deviceAuthenticator.isDeviceSecure(context)) {
+                                showNoDeviceLockDialog = true
+                            } else {
+                                timerViewModel.setRequirePinToStop(isChecked)
+                            }
+                        }
+                    )
+                }
+
+                SettingsToggleRow(
+                    title = stringResource(R.string.settings_pinned_protection_title),
+                    description = stringResource(R.string.settings_pinned_protection_desc),
+                    icon = Icons.Rounded.PushPin,
+                    checked = pinnedAppProtectionEnabled,
+                    enabled = !timerIsRunning,
+                    onCheckedChange = { isChecked ->
+                        if (isChecked && !Settings.canDrawOverlays(context)) {
+                            showOverlayDialog = true
+                        } else {
+                            timerViewModel.setPinnedAppProtectionEnabled(isChecked)
+                        }
+                    }
                 )
 
                 SettingsActionRow(
@@ -529,7 +623,34 @@ fun SettingsScreen(
             onDismiss = { showOverlayDialog = false }
         )
     }
+
+    if (showNoDeviceLockDialog) {
+        NoDeviceLockDialog(
+            onOpenSettings = {
+                showNoDeviceLockDialog = false
+                startActivitySafely(context, Intent(Settings.ACTION_SECURITY_SETTINGS))
+            },
+            onDismiss = { showNoDeviceLockDialog = false }
+        )
+    }
+
+    if (showShizukuDialog) {
+        ShizukuInfoDialog(
+            authorized = shizukuStatus == ShizukuStatus.AUTHORIZED,
+            onLearnMore = {
+                showShizukuDialog = false
+                startActivitySafely(
+                    context,
+                    Intent(Intent.ACTION_VIEW, SHIZUKU_URL.toUri())
+                )
+            },
+            onDismiss = { showShizukuDialog = false }
+        )
+    }
 }
+
+private const val SHIZUKU_REQUEST_CODE = 7701
+private const val SHIZUKU_URL = "https://shizuku.rikka.app/"
 
 private fun startActivitySafely(context: Context, intent: Intent) {
     try {

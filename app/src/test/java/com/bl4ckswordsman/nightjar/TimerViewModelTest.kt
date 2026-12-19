@@ -156,4 +156,34 @@ class TimerViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         org.mockito.kotlin.verify(mockDataSource).saveSunsetAnimation(com.bl4ckswordsman.nightjar.data.SunsetAnimation.MATERIAL_SHAPES)
     }
+
+    @Test
+    fun `setRequirePinToStop updates preference`() = runTest {
+        viewModel.setRequirePinToStop(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        org.mockito.kotlin.verify(mockDataSource).saveRequirePinToStop(true)
+    }
+
+    @Test
+    fun `setPinnedAppProtectionEnabled updates preference`() = runTest {
+        viewModel.setPinnedAppProtectionEnabled(false)
+        testDispatcher.scheduler.advanceUntilIdle()
+        org.mockito.kotlin.verify(mockDataSource).savePinnedAppProtectionEnabled(false)
+    }
+
+    @Test
+    fun `kid-proofing preference flows reflect repository updates`() = runTest {
+        val prefsFlow = MutableStateFlow(
+            TimerPreferences(
+                requirePinToStop = true,
+                pinnedAppProtectionEnabled = false,
+            )
+        )
+        whenever(mockDataSource.preferences).thenReturn(prefsFlow)
+        val freshVm = TimerViewModel(mockContext, TimerRepository(mockDataSource))
+        advanceTimeBy(100)
+
+        assertTrue(freshVm.requirePinToStop.value)
+        assertFalse(freshVm.pinnedAppProtectionEnabled.value)
+    }
 }

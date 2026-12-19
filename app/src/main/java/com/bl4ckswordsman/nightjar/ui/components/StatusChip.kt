@@ -33,23 +33,26 @@ import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
  *  - Idle: outlined circle icon, "Ready" label
  *  - Running: pulsing filled dot + "Timer running" label
  *  - Finished: "Locking screen…"
+ *  - PinnedShield: "Time's up — unpin app"
  */
 @Composable
 fun StatusChip(
     isRunning: Boolean,
     modifier: Modifier = Modifier,
     isFinishing: Boolean = false,
+    isPinnedShield: Boolean = false,
 ) {
     val label = when {
+        isPinnedShield -> stringResource(R.string.status_pinned_shield)
         isFinishing -> stringResource(R.string.status_finished)
         isRunning -> stringResource(R.string.status_running)
         else -> stringResource(R.string.status_idle)
     }
 
-    // Pulse and breathing transitions (active only while running or finishing)
+    // Pulse and breathing transitions (active only while running, finishing, or shielded)
     val pulseAlpha: Float
     val currentScale: Float
-    if (isRunning || isFinishing) {
+    if (isRunning || isFinishing || isPinnedShield) {
         val infiniteTransition = rememberInfiniteTransition(label = "pulse")
         pulseAlpha = infiniteTransition.animateFloat(
             initialValue = 1f,
@@ -76,16 +79,17 @@ fun StatusChip(
 
     val chipColors = AssistChipDefaults.assistChipColors(
         containerColor = when {
-            isFinishing -> MaterialTheme.colorScheme.errorContainer
+            isFinishing || isPinnedShield -> MaterialTheme.colorScheme.errorContainer
             isRunning -> MaterialTheme.colorScheme.primaryContainer
             else -> MaterialTheme.colorScheme.surfaceVariant
         },
         labelColor = when {
-            isFinishing -> MaterialTheme.colorScheme.onErrorContainer
+            isFinishing || isPinnedShield -> MaterialTheme.colorScheme.onErrorContainer
             isRunning -> MaterialTheme.colorScheme.onPrimaryContainer
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
         leadingIconContentColor = when {
+            isFinishing || isPinnedShield -> MaterialTheme.colorScheme.onErrorContainer
             isRunning -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
@@ -96,12 +100,12 @@ fun StatusChip(
         label = { Text(label, style = MaterialTheme.typography.labelMedium) },
         leadingIcon = {
             Icon(
-                imageVector = if (isRunning) Icons.Rounded.Circle
+                imageVector = if (isRunning || isPinnedShield) Icons.Rounded.Circle
                 else Icons.Rounded.RadioButtonUnchecked,
                 contentDescription = null,
                 modifier = Modifier
                     .size(10.dp)
-                    .alpha(if (isRunning) pulseAlpha else 1f),
+                    .alpha(if (isRunning || isPinnedShield) pulseAlpha else 1f),
             )
         },
         colors = chipColors,

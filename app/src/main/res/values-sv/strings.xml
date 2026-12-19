@@ -105,9 +105,9 @@
     <string name="settings_sunset_audio_title">Ljudsignal för solnedgång</string>
     <string name="settings_sunset_audio_desc">Spela en mjuk ljudsignal när solnedgångsvarningen börjar</string>
     <string name="settings_perm_overlay">Visa över andra appar</string>
-    <string name="settings_perm_overlay_desc">Krävs för att visa solnedgångsvarningen över andra appar</string>
+    <string name="settings_perm_overlay_desc">Krävs för att visa solnedgångsvarningen och låsskölden för fästa appar över andra appar</string>
     <string name="dialog_overlay_title">Aktivera överlagrad varning</string>
-    <string name="dialog_overlay_body">För att visa solnedgångsvarningen när timern slutar, behöver Nightjar behörighet att visas över andra appar. Du skickas till Android-inställningar för att aktivera den.</string>
+    <string name="dialog_overlay_body">För att visa solnedgångsvarningen eller låsskölden för fästa appar när timern slutar, behöver Nightjar behörighet att visas över andra appar. Du skickas till Android-inställningar för att aktivera den.</string>
     <string name="sunset_warning_text">Tiden är nästan slut!</string>
     <string name="settings_about_version_desc">Nightjar för Android</string>
     <string name="settings_about_github">GitHub (JoestarLabs)</string>
@@ -124,6 +124,7 @@
     <string name="slider_release_to_cancel">Släpp för att avbryta</string>
     <string name="sheet_emergency_unlock_title">Nödstoppa timern</string>
     <string name="sheet_emergency_unlock_desc">Åtagandeläget är aktivt. Dra reglaget för att avbryta och stoppa timern.</string>
+    <string name="sheet_emergency_unlock_pin_desc">Åtagandeläget är aktivt. Dra reglaget och ange din PIN-kod, mönster eller lösenord för att stoppa timern.</string>
 
     <!-- Duration Picker Sheet -->
     <string name="duration_picker_title">Ange anpassad tid</string>
@@ -138,4 +139,34 @@
     <string name="duration_picker_set">Ställ in timer</string>
     <string name="duration_picker_increment_cd">Öka %1$s</string>
     <string name="duration_picker_decrement_cd">Minska %1$s</string>
+
+    <!-- Barnskydd: PIN-kod & skydd för fästa appar -->
+    <string name="settings_require_pin_title">Kräv enhetens PIN för att stoppa</string>
+    <string name="settings_require_pin_desc">Be om enhetens PIN-kod, mönster eller lösenord efter dragning för att stoppa en låst timer</string>
+    <string name="settings_pinned_protection_title">Skydd för fästa appar</string>
+    <string name="settings_pinned_protection_desc">Blockera fästa appar med en låssköld när timern är slut och avfäst automatiskt om Shizuku är auktoriserad</string>
+    <string name="auth_stop_timer_title">Stoppa låst timer</string>
+    <string name="auth_stop_timer_subtitle">Bekräfta med enhetens PIN-kod, mönster eller lösenord</string>
+    <string name="dialog_no_device_lock_title">Inget skärmlås inställt</string>
+    <string name="dialog_no_device_lock_body">Ställ in en PIN-kod, mönster eller lösenord i Android-inställningar innan du kräver det för att stoppa en låst timer.</string>
+    <string name="settings_perm_shizuku">Shizuku (valfri)</string>
+    <string name="settings_perm_shizuku_desc">Låter Nightjar automatiskt avfästa appar när timern är slut</string>
+    <string name="settings_perm_shizuku_authorized">Auktoriserad — automatisk avfästning aktiv</string>
+    <string name="settings_perm_shizuku_permission_required">Körs — tryck för att auktorisera</string>
+    <string name="settings_perm_shizuku_not_running">Installerad — tryck för att öppna Shizuku</string>
+    <string name="settings_perm_shizuku_not_installed">Inte installerad — låsskölden kräver behörigheten “Visa över andra appar”</string>
+    <string name="dialog_shizuku_title">Valfri Shizuku-integration</string>
+    <string name="dialog_shizuku_body">Nightjar kan skydda fästa appar med en helskärms låssköld när du ger behörigheten “Visa över andra appar” — ingen root eller ADB krävs.\n\nOm du även vill att Nightjar ska avfästa appar automatiskt och låsa direkt till PIN-skärmen, installera och starta Shizuku (via Trådlös felsökning eller root) och auktorisera Nightjar här.</string>
+    <string name="dialog_shizuku_body_active">Shizuku körs och är auktoriserad. När timern löper ut medan en app är fäst avfäster Nightjar den automatiskt och låser skärmen.</string>
+    <string name="dialog_shizuku_learn_more">Hämta Shizuku</string>
+    <string name="pinned_shield_title">Tiden är slut</string>
+    <string name="pinned_shield_desc">Avfäst den här appen för att låsa enheten.</string>
+    <string name="pinned_shield_lock_btn">Lås skärmen</string>
+    <string name="status_pinned_shield">Tiden är slut — avfäst appen</string>
+    <string name="notification_pinned_shield_title">Tiden är slut</string>
+    <string name="notification_pinned_shield_text">Avfäst appen för att låsa skärmen</string>
+    <string name="notification_lock_failed_title">Kunde inte låsa skärmen</string>
+    <string name="notification_lock_failed_text">Kontrollera att Enhetsadministratör fortfarande är aktiverad i Nightjar</string>
+    <string name="notification_shield_unavailable_title">Låsskölden är inte tillgänglig</string>
+    <string name="notification_shield_unavailable_text">Ge behörigheten “Visa över andra appar” för att blockera fästa appar. Avfäst för att låsa skärmen.</string>
 </resources>

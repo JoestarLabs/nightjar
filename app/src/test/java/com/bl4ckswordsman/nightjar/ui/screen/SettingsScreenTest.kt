@@ -240,5 +240,186 @@ class SettingsScreenTest {
         assert(clipText.contains("App: Nightjar "))
         assert(clipText.contains("Android: "))
         assert(clipText.contains("Permissions: "))
+        assert(clipText.contains("DeviceSecure="))
+        assert(clipText.contains("Shizuku="))
+    }
+
+    @Test
+    fun requirePinToStop_hiddenWhenCommitmentOff_shownWhenOn_andChecksDeviceLock() = runTest {
+        val fakeAuth = object : com.bl4ckswordsman.nightjar.security.DeviceCredentialAuthenticator {
+            var secure = false
+            override fun isDeviceSecure(context: Context): Boolean = secure
+            override fun authenticate(
+                context: Context,
+                title: String,
+                subtitle: String,
+                cancellationSignal: android.os.CancellationSignal,
+                onResult: (com.bl4ckswordsman.nightjar.security.DeviceAuthOutcome, String?) -> Unit,
+            ) = Unit
+        }
+        val fakePinning = fakeAppPinningController(com.bl4ckswordsman.nightjar.service.ShizukuStatus.NOT_INSTALLED)
+
+        composeTestRule.setContent {
+            NightjarTheme {
+                SettingsScreen(
+                    onNavigateBack = {},
+                    timerViewModel = viewModel,
+                    deviceAuthenticator = fakeAuth,
+                    appPinningController = fakePinning,
+                )
+            }
+        }
+
+        val pinTitle = context.getString(R.string.settings_require_pin_title)
+        composeTestRule.onNodeWithText(pinTitle).assertDoesNotExist()
+
+        // Enable commitment mode in flow
+        preferencesFlow.value = preferencesFlow.value.copy(commitmentMode = true)
+        composeTestRule.waitForIdle()
+
+        // Insecure device -> opens NoDeviceLockDialog and does NOT persist true
+        composeTestRule.onNodeWithText(pinTitle).performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(context.getString(R.string.dialog_no_device_lock_title))
+            .assertIsDisplayed()
+        verify(mockDataSource, never()).saveRequirePinToStop(true)
+
+        // Dismiss dialog, make device secure, toggle again -> persists true
+        composeTestRule.onNodeWithText(context.getString(android.R.string.cancel)).performClick()
+        fakeAuth.secure = true
+        composeTestRule.onNodeWithText(pinTitle).performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        verify(mockDataSource).saveRequirePinToStop(true)
+    }
+
+    @Test
+    fun pinnedAppProtection_toggleOff_persistsPreference() = runTest {
+        val fakePinning = fakeAppPinningController(com.bl4ckswordsman.nightjar.service.ShizukuStatus.AUTHORIZED)
+        composeTestRule.setContent {
+            NightjarTheme {
+                SettingsScreen(
+                    onNavigateBack = {},
+                    timerViewModel = viewModel,
+                    appPinningController = fakePinning,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.settings_pinned_protection_title))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        verify(mockDataSource).savePinnedAppProtectionEnabled(false)
+    }
+
+    @Test
+    fun pinnedAppProtection_toggleOnWithoutOverlayOrShizuku_showsOverlayDialog() = runTest {
+        preferencesFlow.value = preferencesFlow.value.copy(pinnedAppProtectionEnabled = false)
+        val fakePinning = fakeAppPinningController(com.bl4ckswordsman.nightjar.service.ShizukuStatus.NOT_INSTALLED)
+        composeTestRule.setContent {
+            NightjarTheme {
+                SettingsScreen(
+                    onNavigateBack = {},
+                    timerViewModel = viewModel,
+                    appPinningController = fakePinning,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.settings_pinned_protection_title))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText(context.getString(R.string.dialog_overlay_title))
+            .assertIsDisplayed()
+        verify(mockDataSource, never()).savePinnedAppProtectionEnabled(true)
+    }
+
+    @Test
+    fun pinnedAppProtection_toggleOnWithoutOverlayWithShizukuAuthorized_showsOverlayDialog() = runTest {
+        preferencesFlow.value = preferencesFlow.value.copy(pinnedAppProtectionEnabled = false)
+        val fakePinning = fakeAppPinningController(com.bl4ckswordsman.nightjar.service.ShizukuStatus.AUTHORIZED)
+        composeTestRule.setContent {
+            NightjarTheme {
+                SettingsScreen(
+                    onNavigateBack = {},
+                    timerViewModel = viewModel,
+                    appPinningController = fakePinning,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.settings_pinned_protection_title))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText(context.getString(R.string.dialog_overlay_title))
+            .assertIsDisplayed()
+        verify(mockDataSource, never()).savePinnedAppProtectionEnabled(true)
+    }
+
+    @Test
+    fun shizukuRow_displaysStatusLabelForEachState() = runTest {
+        val expectedByStatus = mapOf(
+            com.bl4ckswordsman.nightjar.service.ShizukuStatus.NOT_INSTALLED to R.string.settings_perm_shizuku_not_installed,
+            com.bl4ckswordsman.nightjar.service.ShizukuStatus.NOT_RUNNING to R.string.settings_perm_shizuku_not_running,
+            com.bl4ckswordsman.nightjar.service.ShizukuStatus.PERMISSION_REQUIRED to R.string.settings_perm_shizuku_permission_required,
+            com.bl4ckswordsman.nightjar.service.ShizukuStatus.AUTHORIZED to R.string.settings_perm_shizuku_authorized,
+        )
+
+        var currentStatus = com.bl4ckswordsman.nightjar.service.ShizukuStatus.NOT_INSTALLED
+        var triggerRefresh: (() -> Unit)? = null
+        val fakePinning = object : com.bl4ckswordsman.nightjar.service.AppPinningController {
+            override fun isAppPinned(): Boolean = false
+            override fun isKeyguardLocked(): Boolean = false
+            override fun isScreenInteractive(): Boolean = true
+            override fun getShizukuStatus() = currentStatus
+            override fun requestShizukuPermission(requestCode: Int) = Unit
+            override suspend fun tryUnpinViaShizuku(): Boolean = false
+            override fun registerShizukuListeners(
+                onBinderChanged: () -> Unit,
+                onPermissionResult: (Int, Int) -> Unit,
+            ): () -> Unit {
+                triggerRefresh = onBinderChanged
+                return {}
+            }
+        }
+
+        composeTestRule.setContent {
+            NightjarTheme {
+                SettingsScreen(
+                    onNavigateBack = {},
+                    timerViewModel = viewModel,
+                    appPinningController = fakePinning,
+                )
+            }
+        }
+
+        for ((status, expectedRes) in expectedByStatus) {
+            currentStatus = status
+            triggerRefresh?.invoke()
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithText(context.getString(expectedRes))
+                .performScrollTo()
+                .assertIsDisplayed()
+        }
+    }
+
+    private fun fakeAppPinningController(
+        status: com.bl4ckswordsman.nightjar.service.ShizukuStatus,
+    ) = object : com.bl4ckswordsman.nightjar.service.AppPinningController {
+        override fun isAppPinned(): Boolean = false
+        override fun isKeyguardLocked(): Boolean = false
+        override fun isScreenInteractive(): Boolean = true
+        override fun getShizukuStatus() = status
+        override fun requestShizukuPermission(requestCode: Int) = Unit
+        override suspend fun tryUnpinViaShizuku(): Boolean = false
+        override fun registerShizukuListeners(
+            onBinderChanged: () -> Unit,
+            onPermissionResult: (Int, Int) -> Unit,
+        ): () -> Unit = {}
     }
 }
