@@ -690,7 +690,7 @@ class LockTimerService : Service() {
          *
          * Because the notification uses a native countdown chronometer, re-posting every second
          * causes excessive SystemUI / One UI drawer re-inflation. Updates are throttled to coarse
-         * progress intervals (`>= 15s` or 5% steps) while still firing immediately on urgency
+         * progress intervals (`>= 2s` or 5% steps) while still firing immediately on urgency
          * transitions and the 1-minute alert tick.
          */
         internal fun shouldUpdateNotification(
