@@ -54,14 +54,6 @@ class AndroidSunsetAudioPlayer internal constructor(
     private var generation = 0L
 
     override fun playChime() {
-        val audioManager = context.getSystemService(AudioManager::class.java)
-        if (audioManager != null &&
-            (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
-                audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) <= 0)
-        ) {
-            return
-        }
-
         val myGen: Long
         val previousPlayer: MediaPlayer?
         synchronized(lock) {
@@ -70,6 +62,15 @@ class AndroidSunsetAudioPlayer internal constructor(
             activePlayer = null
         }
         previousPlayer?.let(::stopAndRelease)
+
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        if (audioManager != null &&
+            (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
+                audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) <= 0)
+        ) {
+            return
+        }
+        if (isStale(myGen)) return
 
         var createdPlayer: MediaPlayer? = null
         try {
@@ -115,20 +116,19 @@ class AndroidSunsetAudioPlayer internal constructor(
                 true
             }
 
-            val shouldPrepare = synchronized(lock) {
+            val prepared = synchronized(lock) {
                 if (generation == myGen) {
                     activePlayer = player
+                    player.prepareAsync()
                     true
                 } else {
                     false
                 }
             }
-            if (!shouldPrepare) {
+            if (!prepared) {
                 stopAndRelease(player)
                 return
             }
-
-            player.prepareAsync()
         } catch (e: Exception) {
             Log.w(TAG, "Failed to play sunset warning chime", e)
             createdPlayer?.let(::releaseIfActive)
