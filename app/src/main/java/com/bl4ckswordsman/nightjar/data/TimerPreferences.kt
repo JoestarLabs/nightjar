@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
@@ -221,6 +222,21 @@ class TimerPreferencesDataSource(
         dataStore.edit { prefs ->
             prefs[TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED] = enabled
         }
+    }
+
+    /**
+     * Reads whether pinned-app protection is enabled directly from DataStore without
+     * substituting empty defaults on I/O failure. Returns `null` when DataStore cannot be read
+     * so security-sensitive expiry paths fail closed instead of overriding an explicit opt-out.
+     */
+    suspend fun readPinnedAppProtectionEnabledOrNull(): Boolean? = try {
+        val prefs = dataStore.data.first()
+        prefs[TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED] ?: true
+    } catch (e: IOException) {
+        runCatching {
+            Log.w(TAG, "Error reading pinnedAppProtectionEnabled; failing closed", e)
+        }
+        null
     }
 
     private companion object {
