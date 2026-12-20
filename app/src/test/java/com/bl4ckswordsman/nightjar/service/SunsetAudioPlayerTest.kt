@@ -145,4 +145,31 @@ class SunsetAudioPlayerTest {
         verify(mockMp, never()).prepareAsync()
         verify(mockMp, never()).start()
     }
+
+    @Test
+    fun playChime_inSilentMode_stopsAndReleasesPreviousPlayer() {
+        val context = createContext()
+        setRingerState(context, AudioManager.RINGER_MODE_NORMAL, notificationVolume = 5)
+
+        val mockMp: MediaPlayer = mock()
+        var factoryCalls = 0
+        val player = AndroidSunsetAudioPlayer(
+            context = context,
+            resolveUri = { Uri.parse("content://media/external/audio/media/42") },
+            mediaPlayerFactory = {
+                factoryCalls++
+                mockMp
+            },
+        )
+
+        player.playChime()
+        assertEquals(1, factoryCalls)
+        verify(mockMp).prepareAsync()
+
+        // Switching to silent and invoking playChime() must release the previous player
+        setRingerState(context, AudioManager.RINGER_MODE_SILENT, notificationVolume = 0)
+        player.playChime()
+        assertEquals(1, factoryCalls)
+        verify(mockMp).release()
+    }
 }
