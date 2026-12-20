@@ -145,14 +145,18 @@ class AndroidAppPinningController @Inject constructor(
     }
 
     override suspend fun tryUnpinViaShizuku(): Boolean {
-        if (getShizukuStatus() != ShizukuStatus.AUTHORIZED) return false
+        val status = getShizukuStatus()
+        if (status != ShizukuStatus.AUTHORIZED) {
+            Log.d(TAG, "Skipping Shizuku unpin: status=$status")
+            return false
+        }
 
         val args = Shizuku.UserServiceArgs(
             ComponentName(context.packageName, ShizukuUnpinUserService::class.java.name)
         )
             .daemon(false)
             .processNameSuffix("unpin")
-            .debuggable(BuildConfig.DEBUG)
+            .debuggable(false)
             .version(BuildConfig.VERSION_CODE)
             .tag(USER_SERVICE_TAG)
 
@@ -165,7 +169,10 @@ class AndroidAppPinningController @Inject constructor(
             false
         }
 
-        if (!unpinCommandSucceeded) return false
+        if (!unpinCommandSucceeded) {
+            Log.w(TAG, "Shizuku unpin UserService did not report success")
+            return false
+        }
 
         // Wait briefly for AOSP LockTaskController.performStopLockTask() to finish and
         // re-enable the keyguard before returning success.
@@ -175,7 +182,11 @@ class AndroidAppPinningController @Inject constructor(
             delay(UNPIN_POLL_INTERVAL_MS)
             elapsedMs += UNPIN_POLL_INTERVAL_MS
         }
-        return !isAppPinned()
+        val unpinned = !isAppPinned()
+        if (!unpinned) {
+            Log.w(TAG, "Shizuku unpin command succeeded but device remained pinned after ${UNPIN_CONFIRM_TIMEOUT_MS}ms")
+        }
+        return unpinned
     }
 
     private suspend fun invokeUnpinUserService(args: Shizuku.UserServiceArgs): Boolean {
@@ -212,7 +223,11 @@ class AndroidAppPinningController @Inject constructor(
                         }
                     }
                 }
-            } ?: return false
+            }
+            if (remoteBinder == null) {
+                Log.w(TAG, "Timed out binding Shizuku UserService after ${BIND_TIMEOUT_MS}ms")
+                return false
+            }
 
             withContext(Dispatchers.IO) {
                 try {
@@ -235,7 +250,7 @@ class AndroidAppPinningController @Inject constructor(
         private const val TAG = "AppPinningController"
         const val SHIZUKU_PACKAGE_NAME = "moe.shizuku.privileged.api"
         private const val USER_SERVICE_TAG = "nightjar_unpin"
-        private const val BIND_TIMEOUT_MS = 3_000L
+        private const val BIND_TIMEOUT_MS = 6_000L
         private const val UNPIN_CONFIRM_TIMEOUT_MS = 1_000L
         private const val UNPIN_POLL_INTERVAL_MS = 50L
     }
