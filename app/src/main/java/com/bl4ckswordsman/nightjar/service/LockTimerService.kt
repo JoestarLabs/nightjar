@@ -79,6 +79,7 @@ class LockTimerService : Service() {
     private var pinnedWatchJob: Job? = null
     private var activeRunId = 0L
     private var activeStartedAtMillis = 0L
+    private var countdownActive = false
     private val nm by lazy { getSystemService<NotificationManager>()!! }
 
     /** Whether cancellation is locked for the current timer run. Set from the start intent. */
@@ -164,7 +165,20 @@ class LockTimerService : Service() {
 
             ACTION_STOP -> {
                 val force = intent.getBooleanExtra(EXTRA_FORCE_STOP, false)
-                if (!commitmentMode || force) stopTimer()
+                val expectedStartedAt = intent.getLongExtra(
+                    EXTRA_EXPECTED_STARTED_AT_MILLIS,
+                    NO_EXPECTED_STARTED_AT,
+                )
+                if (shouldHandleStopCommand(
+                        countdownActive = countdownActive,
+                        activeStartedAtMillis = activeStartedAtMillis,
+                        commitmentMode = commitmentMode,
+                        force = force,
+                        expectedStartedAtMillis = expectedStartedAt,
+                    )
+                ) {
+                    stopTimer()
+                }
             }
         }
         return START_NOT_STICKY
@@ -177,6 +191,7 @@ class LockTimerService : Service() {
     }
 
     override fun onDestroy() {
+        countdownActive = false
         timerJob?.cancel()
         expiryJob?.cancel()
         expiryJob = null
@@ -209,8 +224,9 @@ class LockTimerService : Service() {
         unregisterSensor()
         overlayManager?.dismiss()
         val startedAt = System.currentTimeMillis()
-        activeRunId++
+        val runId = ++activeRunId
         activeStartedAtMillis = startedAt
+        countdownActive = true
 
         persistTimerStart(durationSeconds, startedAt)
 
@@ -221,7 +237,7 @@ class LockTimerService : Service() {
         )
 
         timerJob = serviceScope.launch {
-            runCountdown(durationSeconds, startedAt)
+            runCountdown(runId, durationSeconds, startedAt)
         }
     }
 
@@ -234,7 +250,11 @@ class LockTimerService : Service() {
     }
 
     /** Executes the coroutine countdown loop and updates notification/overlay state. */
-    private suspend fun CoroutineScope.runCountdown(durationSeconds: Long, startedAt: Long) {
+    private suspend fun CoroutineScope.runCountdown(
+        runId: Long,
+        durationSeconds: Long,
+        startedAt: Long,
+    ) {
         val prefs = timerRepository.preferencesDataSource.preferences.first()
         val sunsetAnimation = prefs.sunsetAnimation
         val sunsetEnabled = prefs.sunsetModeEnabled && sunsetAnimation != SunsetAnimation.OFF
@@ -361,7 +381,11 @@ class LockTimerService : Service() {
             }
         }
         if (isActive) {
-            onTimerExpired()
+            withContext(Dispatchers.Main) {
+                if (isActive && activeRunId == runId) {
+                    onTimerExpired()
+                }
+            }
         }
     }
 
@@ -369,6 +393,7 @@ class LockTimerService : Service() {
     private fun stopTimer() {
         val runId = activeRunId
         val startedAt = activeStartedAtMillis
+        countdownActive = false
         timerJob?.cancel()
         timerJob = null
         expiryJob?.cancel()
@@ -402,6 +427,7 @@ class LockTimerService : Service() {
 
     /** Invoked upon countdown expiry to lock device screen and protect against pinned-app bypass. */
     private fun onTimerExpired() {
+        countdownActive = false
         val runId = activeRunId
         val startedAt = activeStartedAtMillis
         timerRepository.updateState(TimerState.Finished)
@@ -663,6 +689,8 @@ class LockTimerService : Service() {
         const val EXTRA_DURATION_SECONDS = "extra_duration_seconds"
         const val EXTRA_COMMITMENT_MODE = "extra_commitment_mode"
         const val EXTRA_FORCE_STOP = "extra_force_stop"
+        const val EXTRA_EXPECTED_STARTED_AT_MILLIS = "extra_expected_started_at_millis"
+        const val NO_EXPECTED_STARTED_AT = -1L
         private const val NOTIFICATION_ID = 1001
         private const val NOTIFICATION_ALERT_ID = 1002
         private const val NOTIFICATION_LOCK_FAILED_ID = 1003
@@ -750,11 +778,36 @@ class LockTimerService : Service() {
                 putExtra(EXTRA_COMMITMENT_MODE, commitmentMode)
             }
 
+        /**
+         * Returns true when an incoming [ACTION_STOP] command should stop the active countdown.
+         * Rejects stops once expiry has started ([countdownActive] is false), enforces
+         * [commitmentMode] unless [force] is true, and rejects intents scoped to another run.
+         */
+        internal fun shouldHandleStopCommand(
+            countdownActive: Boolean,
+            activeStartedAtMillis: Long,
+            commitmentMode: Boolean,
+            force: Boolean,
+            expectedStartedAtMillis: Long,
+        ): Boolean {
+            if (!countdownActive) return false
+            if (commitmentMode && !force) return false
+            return expectedStartedAtMillis == NO_EXPECTED_STARTED_AT ||
+                activeStartedAtMillis == expectedStartedAtMillis
+        }
+
         /** Creates an [Intent] to stop the active timer countdown service. */
-        fun stopIntent(context: Context, force: Boolean = false): Intent =
+        fun stopIntent(
+            context: Context,
+            force: Boolean = false,
+            expectedStartedAtMillis: Long = NO_EXPECTED_STARTED_AT,
+        ): Intent =
             Intent(context, LockTimerService::class.java).apply {
                 action = ACTION_STOP
                 putExtra(EXTRA_FORCE_STOP, force)
+                if (expectedStartedAtMillis != NO_EXPECTED_STARTED_AT) {
+                    putExtra(EXTRA_EXPECTED_STARTED_AT_MILLIS, expectedStartedAtMillis)
+                }
             }
     }
 }

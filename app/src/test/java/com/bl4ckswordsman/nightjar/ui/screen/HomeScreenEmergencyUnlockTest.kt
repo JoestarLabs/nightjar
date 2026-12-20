@@ -190,6 +190,13 @@ class HomeScreenEmergencyUnlockTest {
         assertNotNull(startedService)
         assertEquals(LockTimerService.ACTION_STOP, startedService.action)
         assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_FORCE_STOP, false))
+        assertEquals(
+            1_000L,
+            startedService.getLongExtra(
+                LockTimerService.EXTRA_EXPECTED_STARTED_AT_MILLIS,
+                LockTimerService.NO_EXPECTED_STARTED_AT,
+            ),
+        )
     }
 
     @Test
