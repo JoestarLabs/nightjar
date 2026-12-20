@@ -415,7 +415,10 @@ fun HomeScreen(
                         }
                         if (!requiresPinNow) {
                             exitHint = DialExit.EmergencyUnlock
-                            viewModel.stopTimer(force = true)
+                            viewModel.stopTimer(
+                                force = true,
+                                expectedStartedAtMillis = liveRunning.startedAtMillis,
+                            )
                             showEmergencySheet = false
                         } else if (!isAuthenticating) {
                             val expectedStartedAt = liveRunning.startedAtMillis
@@ -442,7 +445,10 @@ fun HomeScreen(
                                     DeviceAuthOutcome.AUTHENTICATED,
                                     DeviceAuthOutcome.NO_CREDENTIAL_ENROLLED -> {
                                         exitHint = DialExit.EmergencyUnlock
-                                        viewModel.stopTimer(force = true)
+                                        viewModel.stopTimer(
+                                            force = true,
+                                            expectedStartedAtMillis = expectedStartedAt,
+                                        )
                                         showEmergencySheet = false
                                     }
 

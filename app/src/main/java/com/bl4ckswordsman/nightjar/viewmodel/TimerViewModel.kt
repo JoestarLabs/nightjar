@@ -156,18 +156,35 @@ class TimerViewModel @Inject constructor(
         }
     }
 
-    /** Stops the active countdown timer service. Requires [force] if commitment mode is active. */
-    fun stopTimer(force: Boolean = false) {
-        // No-op when commitment mode is active and the timer is running, unless force is true
-        if (!force && _commitmentMode.value && repository.currentState is TimerState.Running) return
-        context.startService(LockTimerService.stopIntent(context, force = force))
+    /** Stops the active running countdown timer service. Requires [force] if commitment mode is active. */
+    fun stopTimer(
+        force: Boolean = false,
+        expectedStartedAtMillis: Long = LockTimerService.NO_EXPECTED_STARTED_AT,
+    ) {
+        val current = repository.currentState as? TimerState.Running ?: return
+        if (!force && _commitmentMode.value) return
+        val targetStartedAt = if (expectedStartedAtMillis != LockTimerService.NO_EXPECTED_STARTED_AT) {
+            if (current.startedAtMillis != expectedStartedAtMillis) return
+            expectedStartedAtMillis
+        } else {
+            current.startedAtMillis
+        }
+        context.startService(
+            LockTimerService.stopIntent(
+                context = context,
+                force = force,
+                expectedStartedAtMillis = targetStartedAt,
+            )
+        )
     }
 
     /** Toggles the timer between running and stopped states. */
     fun toggleTimer() {
         when (repository.currentState) {
             is TimerState.Running -> stopTimer()
-            else -> startTimer()
+            is TimerState.Idle -> startTimer()
+            is TimerState.Finished,
+            is TimerState.PinnedShield -> Unit
         }
     }
 

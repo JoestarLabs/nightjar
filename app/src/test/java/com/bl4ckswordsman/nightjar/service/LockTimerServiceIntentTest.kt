@@ -86,4 +86,79 @@ class LockTimerServiceIntentTest {
         val intent = LockTimerService.stopIntent(context, force = true)
         assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_FORCE_STOP, false))
     }
+
+    @Test
+    fun `stopIntent omits expectedStartedAtMillis by default and stores it when supplied`() {
+        val defaultIntent = LockTimerService.stopIntent(context, force = true)
+        assertFalse(defaultIntent.hasExtra(LockTimerService.EXTRA_EXPECTED_STARTED_AT_MILLIS))
+
+        val scopedIntent = LockTimerService.stopIntent(
+            context = context,
+            force = true,
+            expectedStartedAtMillis = 12_345L,
+        )
+        assertEquals(
+            12_345L,
+            scopedIntent.getLongExtra(LockTimerService.EXTRA_EXPECTED_STARTED_AT_MILLIS, -1L),
+        )
+    }
+
+    // ── shouldHandleStopCommand ───────────────────────────────────────────────
+
+    @Test
+    fun `shouldHandleStopCommand rejects forced stop when countdown is no longer active`() {
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+            )
+        )
+    }
+
+    @Test
+    fun `shouldHandleStopCommand rejects forced stop when expectedStartedAtMillis does not match`() {
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = true,
+                activeStartedAtMillis = 2_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+            )
+        )
+    }
+
+    @Test
+    fun `shouldHandleStopCommand accepts forced stop for matching active run and enforces commitment mode`() {
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = true,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+            )
+        )
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = true,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = false,
+                expectedStartedAtMillis = 1_000L,
+            )
+        )
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = true,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = false,
+                force = false,
+                expectedStartedAtMillis = LockTimerService.NO_EXPECTED_STARTED_AT,
+            )
+        )
+    }
 }

@@ -135,12 +135,33 @@ class TimerViewModelTest {
         committedVm.stopTimer(force = false)
         org.mockito.kotlin.verify(mockContext, org.mockito.kotlin.never()).startService(org.mockito.kotlin.any())
 
-        // Forced stop should dispatch ACTION_STOP
+        // Forced stop should dispatch ACTION_STOP scoped to the running timer's startedAtMillis
         committedVm.stopTimer(force = true)
         org.mockito.kotlin.verify(mockContext).startService(org.mockito.kotlin.argThat {
             action == com.bl4ckswordsman.nightjar.service.LockTimerService.ACTION_STOP &&
-                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_FORCE_STOP, false)
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_FORCE_STOP, false) &&
+                getLongExtra(
+                    com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_EXPECTED_STARTED_AT_MILLIS,
+                    com.bl4ckswordsman.nightjar.service.LockTimerService.NO_EXPECTED_STARTED_AT,
+                ) > 0L
         })
+    }
+
+    @Test
+    fun `stopTimer ignores forced stop during Finished or PinnedShield`() = runTest {
+        val prefsFlow = MutableStateFlow(TimerPreferences(lastDurationSeconds = 300L, commitmentMode = true))
+        whenever(mockDataSource.preferences).thenReturn(prefsFlow)
+        val repo = TimerRepository(mockDataSource)
+        val vm = TimerViewModel(mockContext, repo)
+        advanceTimeBy(100)
+
+        repo.updateState(TimerState.Finished)
+        vm.stopTimer(force = true)
+
+        repo.updateState(TimerState.PinnedShield)
+        vm.stopTimer(force = true)
+
+        org.mockito.kotlin.verify(mockContext, org.mockito.kotlin.never()).startService(org.mockito.kotlin.any())
     }
 
     @Test
