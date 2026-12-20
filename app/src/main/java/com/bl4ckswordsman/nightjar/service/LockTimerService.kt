@@ -181,12 +181,19 @@ class LockTimerService : Service() {
         expiryJob?.cancel()
         expiryJob = null
         cleanupPinnedShield()
+        stopSunsetChime()
         unregisterSensor()
         overlayManager?.dismiss()
         overlayManager = null
         pinnedShieldManager = null
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    private fun stopSunsetChime() {
+        if (::sunsetAudioPlayer.isInitialized) {
+            sunsetAudioPlayer.stop()
+        }
     }
 
     // ── Timer logic ───────────────────────────────────────────────────────────
@@ -198,6 +205,7 @@ class LockTimerService : Service() {
         expiryJob = null
         cleanupPinnedShield()
         clearFailureNotifications()
+        stopSunsetChime()
         unregisterSensor()
         overlayManager?.dismiss()
         val startedAt = System.currentTimeMillis()
@@ -366,6 +374,7 @@ class LockTimerService : Service() {
         expiryJob?.cancel()
         expiryJob = null
         cleanupPinnedShield()
+        stopSunsetChime()
         unregisterSensor()
         overlayManager?.dismiss()
         clearFailureNotifications()
@@ -405,6 +414,7 @@ class LockTimerService : Service() {
                 if (activeRunId != runId) return@withContext
                 clearFailureNotifications()
                 nm.cancel(NOTIFICATION_ALERT_ID)
+                stopSunsetChime()
                 unregisterSensor()
                 overlayManager?.dismiss()
             }
@@ -658,7 +668,7 @@ class LockTimerService : Service() {
         private const val NOTIFICATION_LOCK_FAILED_ID = 1003
         private const val NOTIFICATION_SHIELD_UNAVAILABLE_ID = 1004
         private const val ONE_MINUTE_SECONDS = 60L
-        private const val NOTIFICATION_UPDATE_MIN_INTERVAL_SECONDS = 15L
+        private const val NOTIFICATION_UPDATE_MIN_INTERVAL_SECONDS = 2L
         private const val NOTIFICATION_PROGRESS_STEPS = 20L
 
         /**
