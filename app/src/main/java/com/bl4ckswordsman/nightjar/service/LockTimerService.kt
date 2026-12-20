@@ -40,6 +40,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
@@ -79,7 +80,7 @@ class LockTimerService : Service() {
     private var pinnedWatchJob: Job? = null
     private var activeRunId = 0L
     private var activeStartedAtMillis = 0L
-    private var countdownActive = false
+    private var activeRunStopGate = AtomicBoolean(false)
     private val nm by lazy { getSystemService<NotificationManager>()!! }
 
     /** Whether cancellation is locked for the current timer run. Set from the start intent. */
@@ -169,15 +170,20 @@ class LockTimerService : Service() {
                     EXTRA_EXPECTED_STARTED_AT_MILLIS,
                     NO_EXPECTED_STARTED_AT,
                 )
+                val isLiveCountdown = activeRunStopGate.get()
                 if (shouldHandleStopCommand(
-                        countdownActive = countdownActive,
+                        countdownActive = isLiveCountdown,
+                        activeRunId = activeRunId,
                         activeStartedAtMillis = activeStartedAtMillis,
                         commitmentMode = commitmentMode,
                         force = force,
                         expectedStartedAtMillis = expectedStartedAt,
+                        repositoryState = timerRepository.currentState,
                     )
                 ) {
-                    stopTimer()
+                    if (!isLiveCountdown || activeRunStopGate.compareAndSet(true, false)) {
+                        stopTimer()
+                    }
                 }
             }
         }
@@ -191,7 +197,7 @@ class LockTimerService : Service() {
     }
 
     override fun onDestroy() {
-        countdownActive = false
+        activeRunStopGate.set(false)
         timerJob?.cancel()
         expiryJob?.cancel()
         expiryJob = null
@@ -225,8 +231,9 @@ class LockTimerService : Service() {
         overlayManager?.dismiss()
         val startedAt = System.currentTimeMillis()
         val runId = ++activeRunId
+        val runStopGate = AtomicBoolean(true)
         activeStartedAtMillis = startedAt
-        countdownActive = true
+        activeRunStopGate = runStopGate
 
         persistTimerStart(durationSeconds, startedAt)
 
@@ -237,7 +244,7 @@ class LockTimerService : Service() {
         )
 
         timerJob = serviceScope.launch {
-            runCountdown(runId, durationSeconds, startedAt)
+            runCountdown(runId, runStopGate, durationSeconds, startedAt)
         }
     }
 
@@ -252,6 +259,7 @@ class LockTimerService : Service() {
     /** Executes the coroutine countdown loop and updates notification/overlay state. */
     private suspend fun CoroutineScope.runCountdown(
         runId: Long,
+        runStopGate: AtomicBoolean,
         durationSeconds: Long,
         startedAt: Long,
     ) {
@@ -270,13 +278,17 @@ class LockTimerService : Service() {
         var lastNotifiedRemaining = remaining
         var lastNotifiedUrgent = isUrgent(remaining)
 
-        timerRepository.updateState(
-            TimerState.Running(
-                totalSeconds = durationSeconds,
-                remainingSeconds = remaining,
-                startedAtMillis = startedAt
-            )
-        )
+        withContext(Dispatchers.Main) {
+            if (isActive && activeRunId == runId && runStopGate.get()) {
+                timerRepository.updateState(
+                    TimerState.Running(
+                        totalSeconds = durationSeconds,
+                        remainingSeconds = remaining,
+                        startedAtMillis = startedAt
+                    )
+                )
+            }
+        }
 
         // Trigger overlay immediately if within warning window at start
         if (sunsetEnabled && remaining <= sunsetDuration) {
@@ -312,13 +324,17 @@ class LockTimerService : Service() {
             val wallRem = computeCeilingRemainingSeconds(endTimeMs, System.currentTimeMillis())
             if (wallRem < remaining - 1) remaining = wallRem  // drift guard: >1 s behind
 
-            timerRepository.updateState(
-                TimerState.Running(
-                    totalSeconds = durationSeconds,
-                    remainingSeconds = remaining,
-                    startedAtMillis = startedAt
-                )
-            )
+            withContext(Dispatchers.Main) {
+                if (isActive && activeRunId == runId && runStopGate.get()) {
+                    timerRepository.updateState(
+                        TimerState.Running(
+                            totalSeconds = durationSeconds,
+                            remainingSeconds = remaining,
+                            startedAtMillis = startedAt
+                        )
+                    )
+                }
+            }
 
             if (sunsetEnabled && remaining <= sunsetDuration) {
                 if (sunsetAudioEnabled && !sunsetChimePlayed) {
@@ -380,9 +396,9 @@ class LockTimerService : Service() {
                 )
             }
         }
-        if (isActive) {
+        if (isActive && runStopGate.compareAndSet(true, false)) {
             withContext(Dispatchers.Main) {
-                if (isActive && activeRunId == runId) {
+                if (activeRunId == runId) {
                     onTimerExpired()
                 }
             }
@@ -392,8 +408,12 @@ class LockTimerService : Service() {
     /** Stops the active countdown, cleans up overlay windows, and terminates the service. */
     private fun stopTimer() {
         val runId = activeRunId
-        val startedAt = activeStartedAtMillis
-        countdownActive = false
+        val startedAt = if (activeStartedAtMillis > 0L) {
+            activeStartedAtMillis
+        } else {
+            (timerRepository.currentState as? TimerState.Running)?.startedAtMillis ?: 0L
+        }
+        activeRunStopGate.set(false)
         timerJob?.cancel()
         timerJob = null
         expiryJob?.cancel()
@@ -427,7 +447,7 @@ class LockTimerService : Service() {
 
     /** Invoked upon countdown expiry to lock device screen and protect against pinned-app bypass. */
     private fun onTimerExpired() {
-        countdownActive = false
+        activeRunStopGate.set(false)
         val runId = activeRunId
         val startedAt = activeStartedAtMillis
         timerRepository.updateState(TimerState.Finished)
@@ -779,21 +799,30 @@ class LockTimerService : Service() {
             }
 
         /**
-         * Returns true when an incoming [ACTION_STOP] command should stop the active countdown.
-         * Rejects stops once expiry has started ([countdownActive] is false), enforces
-         * [commitmentMode] unless [force] is true, and rejects intents scoped to another run.
+         * Returns true when an incoming [ACTION_STOP] command should stop the active countdown or
+         * clear an orphaned timer restored after process death. Rejects stops once expiry has
+         * started for a live run, enforces [commitmentMode] unless [force] is true for live runs,
+         * and rejects intents scoped to a different run.
          */
         internal fun shouldHandleStopCommand(
             countdownActive: Boolean,
+            activeRunId: Long,
             activeStartedAtMillis: Long,
             commitmentMode: Boolean,
             force: Boolean,
             expectedStartedAtMillis: Long,
+            repositoryState: TimerState,
         ): Boolean {
-            if (!countdownActive) return false
-            if (commitmentMode && !force) return false
-            return expectedStartedAtMillis == NO_EXPECTED_STARTED_AT ||
-                activeStartedAtMillis == expectedStartedAtMillis
+            if (countdownActive) {
+                if (commitmentMode && !force) return false
+                return expectedStartedAtMillis == NO_EXPECTED_STARTED_AT ||
+                    activeStartedAtMillis == expectedStartedAtMillis
+            }
+            if (activeRunId == 0L && repositoryState is TimerState.Running) {
+                return expectedStartedAtMillis == NO_EXPECTED_STARTED_AT ||
+                    repositoryState.startedAtMillis == expectedStartedAtMillis
+            }
+            return false
         }
 
         /** Creates an [Intent] to stop the active timer countdown service. */

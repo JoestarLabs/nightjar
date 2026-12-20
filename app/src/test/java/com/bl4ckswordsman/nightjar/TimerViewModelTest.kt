@@ -123,11 +123,12 @@ class TimerViewModelTest {
         val committedVm = TimerViewModel(mockContext, committedRepo)
         advanceTimeBy(100)
 
+        val startedAt = System.currentTimeMillis()
         committedRepo.updateState(
             TimerState.Running(
                 totalSeconds = 60L,
                 remainingSeconds = 30L,
-                startedAtMillis = System.currentTimeMillis(),
+                startedAtMillis = startedAt,
             )
         )
 
@@ -143,7 +144,7 @@ class TimerViewModelTest {
                 getLongExtra(
                     com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_EXPECTED_STARTED_AT_MILLIS,
                     com.bl4ckswordsman.nightjar.service.LockTimerService.NO_EXPECTED_STARTED_AT,
-                ) > 0L
+                ) == startedAt
         })
     }
 

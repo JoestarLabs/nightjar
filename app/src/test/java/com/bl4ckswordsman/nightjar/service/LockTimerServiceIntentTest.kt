@@ -1,6 +1,6 @@
 package com.bl4ckswordsman.nightjar.service
 
-import android.content.Intent
+import com.bl4ckswordsman.nightjar.data.TimerState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -106,14 +106,84 @@ class LockTimerServiceIntentTest {
     // ── shouldHandleStopCommand ───────────────────────────────────────────────
 
     @Test
-    fun `shouldHandleStopCommand rejects forced stop when countdown is no longer active`() {
+    fun `shouldHandleStopCommand rejects forced stop when live run is Finished or PinnedShield`() {
         assertFalse(
             LockTimerService.shouldHandleStopCommand(
                 countdownActive = false,
+                activeRunId = 1L,
                 activeStartedAtMillis = 1_000L,
                 commitmentMode = true,
                 force = true,
                 expectedStartedAtMillis = 1_000L,
+                repositoryState = TimerState.Finished,
+            )
+        )
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 1L,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = TimerState.PinnedShield,
+            )
+        )
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 1L,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = TimerState.Running(
+                    totalSeconds = 60L,
+                    remainingSeconds = 30L,
+                    startedAtMillis = 1_000L,
+                ),
+            )
+        )
+    }
+
+    @Test
+    fun `shouldHandleStopCommand allows stopping orphaned restored Running timer matching timestamp`() {
+        val restored = TimerState.Running(
+            totalSeconds = 300L,
+            remainingSeconds = 200L,
+            startedAtMillis = 1_000L,
+        )
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = false,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = restored,
+            )
+        )
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = false,
+                expectedStartedAtMillis = LockTimerService.NO_EXPECTED_STARTED_AT,
+                repositoryState = restored,
+            )
+        )
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = false,
+                expectedStartedAtMillis = 2_000L,
+                repositoryState = restored,
             )
         )
     }
@@ -123,41 +193,58 @@ class LockTimerServiceIntentTest {
         assertFalse(
             LockTimerService.shouldHandleStopCommand(
                 countdownActive = true,
+                activeRunId = 1L,
                 activeStartedAtMillis = 2_000L,
                 commitmentMode = true,
                 force = true,
                 expectedStartedAtMillis = 1_000L,
+                repositoryState = TimerState.Running(
+                    totalSeconds = 60L,
+                    remainingSeconds = 30L,
+                    startedAtMillis = 2_000L,
+                ),
             )
         )
     }
 
     @Test
     fun `shouldHandleStopCommand accepts forced stop for matching active run and enforces commitment mode`() {
+        val running = TimerState.Running(
+            totalSeconds = 60L,
+            remainingSeconds = 30L,
+            startedAtMillis = 1_000L,
+        )
         assertTrue(
             LockTimerService.shouldHandleStopCommand(
                 countdownActive = true,
+                activeRunId = 1L,
                 activeStartedAtMillis = 1_000L,
                 commitmentMode = true,
                 force = true,
                 expectedStartedAtMillis = 1_000L,
+                repositoryState = running,
             )
         )
         assertFalse(
             LockTimerService.shouldHandleStopCommand(
                 countdownActive = true,
+                activeRunId = 1L,
                 activeStartedAtMillis = 1_000L,
                 commitmentMode = true,
                 force = false,
                 expectedStartedAtMillis = 1_000L,
+                repositoryState = running,
             )
         )
         assertTrue(
             LockTimerService.shouldHandleStopCommand(
                 countdownActive = true,
+                activeRunId = 1L,
                 activeStartedAtMillis = 1_000L,
                 commitmentMode = false,
                 force = false,
                 expectedStartedAtMillis = LockTimerService.NO_EXPECTED_STARTED_AT,
+                repositoryState = running,
             )
         )
     }
