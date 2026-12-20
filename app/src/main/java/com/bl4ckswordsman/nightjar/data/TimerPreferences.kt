@@ -70,6 +70,7 @@ data class TimerPreferences(
     val sunsetAnimation: SunsetAnimation = SunsetAnimation.FLUID_LIQUID,
     val requirePinToStop: Boolean = false,  // when true, stopping committed timer requires device credential
     val pinnedAppProtectionEnabled: Boolean = true, // when true, pinned apps are unpinned/shielded on expiry
+    val fromReadError: Boolean = false,     // true when mapped from emptyPreferences() after an IOException
 )
 
 @Singleton
@@ -82,28 +83,33 @@ class TimerPreferencesDataSource(
     ) : this(context.dataStore)
 
     val preferences: Flow<TimerPreferences> = dataStore.data
+        .map { prefs -> mapPreferences(prefs, fromReadError = false) }
         .catch { exception ->
             if (exception is IOException) {
                 runCatching {
                     Log.w(TAG, "Error reading DataStore preferences; falling back to defaults", exception)
                 }
-                emit(emptyPreferences())
+                emit(mapPreferences(emptyPreferences(), fromReadError = true))
             } else {
                 throw exception
             }
         }
-        .map { prefs ->
-            val presetsStr = prefs[TimerPreferenceKeys.CUSTOM_PRESETS] ?: "5,15,30,60"
-            val parts = presetsStr.split(",")
-            val parsedMinutes = parts.mapNotNull { it.trim().toLongOrNull() }
-            val presetsList = if (parsedMinutes.isNotEmpty() &&
-                parsedMinutes.size == parts.size &&
-                parsedMinutes.all { it in 1L..120L }
-            ) {
-                parsedMinutes.map { it * 60L }
-            } else {
-                DEFAULT_PRESETS_SECONDS
-            }
+
+    private fun mapPreferences(
+        prefs: Preferences,
+        fromReadError: Boolean,
+    ): TimerPreferences {
+        val presetsStr = prefs[TimerPreferenceKeys.CUSTOM_PRESETS] ?: "5,15,30,60"
+        val parts = presetsStr.split(",")
+        val parsedMinutes = parts.mapNotNull { it.trim().toLongOrNull() }
+        val presetsList = if (parsedMinutes.isNotEmpty() &&
+            parsedMinutes.size == parts.size &&
+            parsedMinutes.all { it in 1L..120L }
+        ) {
+            parsedMinutes.map { it * 60L }
+        } else {
+            DEFAULT_PRESETS_SECONDS
+        }
         val sunsetEnabled = prefs[TimerPreferenceKeys.SUNSET_MODE_ENABLED] ?: true
         val animStr = prefs[TimerPreferenceKeys.SUNSET_ANIMATION]
         val animation = when {
@@ -111,7 +117,7 @@ class TimerPreferencesDataSource(
             !sunsetEnabled -> SunsetAnimation.OFF
             else -> SunsetAnimation.FLUID_LIQUID
         }
-        TimerPreferences(
+        return TimerPreferences(
             lastDurationSeconds = prefs[TimerPreferenceKeys.LAST_DURATION_SECONDS] ?: 300L,
             startedAtMillis = prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] ?: 0L,
             commitmentMode = prefs[TimerPreferenceKeys.COMMITMENT_MODE] ?: false,
@@ -122,6 +128,7 @@ class TimerPreferencesDataSource(
             sunsetAnimation = animation,
             requirePinToStop = prefs[TimerPreferenceKeys.REQUIRE_PIN_TO_STOP] ?: false,
             pinnedAppProtectionEnabled = prefs[TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED] ?: true,
+            fromReadError = fromReadError,
         )
     }
 

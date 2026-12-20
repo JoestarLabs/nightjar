@@ -493,4 +493,42 @@ class PinnedExpiryHandlerTest {
         assertEquals(0, lockCount)
         assertEquals(UnpinWatchOutcome.CANCELED, outcome)
     }
+
+    @Test
+    fun `when allowShizukuUnpin is false skips Shizuku and keeps shield and watch`() = runTest {
+        val controller = FakeAppPinningController(
+            pinned = true,
+            keyguardLocked = false,
+            currentShizukuStatus = ShizukuStatus.AUTHORIZED,
+            unpinResult = true,
+        )
+        var lockCount = 0
+        val handler = PinnedExpiryHandler(controller) { lockCount++; true }
+
+        val outcome = handler.handleExpiry(
+            pinnedProtectionEnabled = true,
+            allowShizukuUnpin = false,
+        )
+
+        assertEquals(ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH, outcome)
+        assertEquals(0, controller.unpinCalls)
+        assertEquals(1, lockCount)
+
+        val failingHandler = PinnedExpiryHandler(controller) { false }
+        val failedOutcome = failingHandler.handleExpiry(
+            pinnedProtectionEnabled = true,
+            allowShizukuUnpin = false,
+        )
+        assertEquals(ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED, failedOutcome)
+        assertEquals(0, controller.unpinCalls)
+
+        val canceledOutcome = handler.handleExpiry(
+            pinnedProtectionEnabled = true,
+            allowShizukuUnpin = false,
+            isStillActive = { false },
+        )
+        assertEquals(ExpiryOutcome.CANCELED, canceledOutcome)
+        assertEquals(0, controller.unpinCalls)
+        assertEquals(1, lockCount)
+    }
 }

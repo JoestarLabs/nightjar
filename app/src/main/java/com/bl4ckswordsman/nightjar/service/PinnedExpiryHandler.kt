@@ -92,16 +92,18 @@ class PinnedExpiryHandler(
      *   unlocked). If protection is enabled and an app becomes pinned before or during locking,
      *   return [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH] (or
      *   [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED]).
-     * - If Shizuku unpin succeeds and no pin is active before or after locking on [lockContext]:
-     *   return [ExpiryOutcome.UNPINNED_AND_LOCKED] (or [ExpiryOutcome.LOCK_FAILED] if locking
-     *   fails while unlocked).
-     * - Otherwise: attempt to turn the screen off now and return
+     * - If Shizuku unpin is allowed ([allowShizukuUnpin]) and succeeds with no pin active before
+     *   or after locking on [lockContext]: return [ExpiryOutcome.UNPINNED_AND_LOCKED] (or
+     *   [ExpiryOutcome.LOCK_FAILED] if locking fails while unlocked).
+     * - Otherwise (Shizuku disallowed, unavailable, or failed to exit pinning): skip Shizuku if
+     *   disallowed, attempt to turn the screen off now, and return
      *   [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH] (or
      *   [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED] so the caller reports the lock
      *   failure while still attaching and retaining the shield).
      */
     suspend fun handleExpiry(
         pinnedProtectionEnabled: Boolean,
+        allowShizukuUnpin: Boolean = pinnedProtectionEnabled,
         isStillActive: () -> Boolean = { true },
     ): ExpiryOutcome {
         if (!pinnedProtectionEnabled || !appPinningController.isAppPinned()) {
@@ -124,14 +126,19 @@ class PinnedExpiryHandler(
             }
         }
 
-        val activeBeforeUnpin = withContext(lockContext) {
-            currentCoroutineContext().ensureActive()
-            isStillActive()
-        }
-        if (!activeBeforeUnpin) return ExpiryOutcome.CANCELED
+        val unpinned = if (allowShizukuUnpin) {
+            val activeBeforeUnpin = withContext(lockContext) {
+                currentCoroutineContext().ensureActive()
+                isStillActive()
+            }
+            if (!activeBeforeUnpin) return ExpiryOutcome.CANCELED
 
-        val unpinned = appPinningController.tryUnpinViaShizuku()
-        currentCoroutineContext().ensureActive()
+            val result = appPinningController.tryUnpinViaShizuku()
+            currentCoroutineContext().ensureActive()
+            result
+        } else {
+            false
+        }
 
         return when (val result = attemptGuardedLock(isStillActive)) {
             GuardedLockResult.Canceled -> ExpiryOutcome.CANCELED

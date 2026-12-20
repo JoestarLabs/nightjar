@@ -231,4 +231,21 @@ class TimerPreferencesDataSourceTest {
 
         assertNull(failingDataSource.readPinnedAppProtectionEnabledOrNull())
     }
+
+    @Test
+    fun testPreferencesFromReadErrorFlag() = runTest(testDispatcher) {
+        assertFalse(dataSource.preferences.first().fromReadError)
+
+        val failingDataStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("disk read error") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("disk write error")
+        }
+        val failingDataSource = TimerPreferencesDataSource(failingDataStore)
+
+        val fallback = failingDataSource.preferences.first()
+        assertTrue(fallback.fromReadError)
+        assertTrue(fallback.pinnedAppProtectionEnabled)
+        assertFalse(fallback.requirePinToStop)
+    }
 }

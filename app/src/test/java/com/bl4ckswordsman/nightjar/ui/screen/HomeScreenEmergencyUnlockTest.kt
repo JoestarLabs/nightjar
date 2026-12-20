@@ -190,6 +190,7 @@ class HomeScreenEmergencyUnlockTest {
         assertNotNull(startedService)
         assertEquals(LockTimerService.ACTION_STOP, startedService.action)
         assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_FORCE_STOP, false))
+        assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_CREDENTIAL_VERIFIED, false))
         assertEquals(
             1_000L,
             startedService.getLongExtra(
@@ -289,6 +290,24 @@ class HomeScreenEmergencyUnlockTest {
         fakeAuth.lastCallback?.invoke(DeviceAuthOutcome.AUTHENTICATED, null)
         composeTestRule.mainClock.advanceTimeBy(300L)
 
+        assertNull(shadowOf(app).nextStartedService)
+    }
+
+    @Test
+    fun slider_requiresDeviceCredential_whenReadErrorOccurs() {
+        preferencesFlow.value = TimerPreferences(
+            commitmentMode = true,
+            requirePinToStop = false,
+            fromReadError = true,
+        )
+        val fakeAuth = FakeDeviceCredentialAuthenticator(secure = true)
+        val vm = TimerViewModel(app, repository)
+        renderHomeScreen(vm, fakeAuth)
+
+        openEmergencySheetAndSlide()
+
+        // Policy is unresolved (null) after a read error -> must prompt for credential on secure device
+        assertEquals(1, fakeAuth.authCalls)
         assertNull(shadowOf(app).nextStartedService)
     }
 }

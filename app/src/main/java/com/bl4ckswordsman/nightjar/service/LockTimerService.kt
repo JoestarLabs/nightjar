@@ -1,5 +1,6 @@
 package com.bl4ckswordsman.nightjar.service
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
@@ -92,6 +93,9 @@ class LockTimerService : Service() {
     /** Whether cancellation is locked for the current timer run. Set from the start intent. */
     private var commitmentMode = false
 
+    /** Whether stopping a committed run requires device credential verification. */
+    private var requirePinToStop = false
+
     private var overlayManager: ComposeOverlayManager? = null
     private var pinnedShieldManager: PinnedLockShieldManager? = null
     private var screenStateReceiver: BroadcastReceiver? = null
@@ -161,6 +165,8 @@ class LockTimerService : Service() {
             ACTION_START -> {
                 val durationSeconds = intent.getLongExtra(EXTRA_DURATION_SECONDS, 0L)
                 commitmentMode = intent.getBooleanExtra(EXTRA_COMMITMENT_MODE, false)
+                requirePinToStop = commitmentMode &&
+                    intent.getBooleanExtra(EXTRA_REQUIRE_PIN_TO_STOP, false)
                 if (durationSeconds > 0) {
                     startTimer(durationSeconds)
                 } else {
@@ -172,6 +178,8 @@ class LockTimerService : Service() {
 
             ACTION_STOP -> {
                 val force = intent.getBooleanExtra(EXTRA_FORCE_STOP, false)
+                val credentialVerified = intent.getBooleanExtra(EXTRA_CREDENTIAL_VERIFIED, false)
+                val deviceSecure = getSystemService<KeyguardManager>()?.isDeviceSecure == true
                 val expectedStartedAt = intent.getLongExtra(
                     EXTRA_EXPECTED_STARTED_AT_MILLIS,
                     NO_EXPECTED_STARTED_AT,
@@ -185,6 +193,9 @@ class LockTimerService : Service() {
                         force = force,
                         expectedStartedAtMillis = expectedStartedAt,
                         repositoryState = timerRepository.currentState,
+                        requirePinToStop = requirePinToStop,
+                        deviceSecure = deviceSecure,
+                        credentialVerified = credentialVerified,
                     )
                 ) {
                     if (!isLiveCountdown || activeRunStopGate.compareAndSet(true, false)) {
@@ -484,13 +495,14 @@ class LockTimerService : Service() {
             }
             if (!isActive || activeRunId != runId) return@launch
 
-            val pinnedProtectionEnabled = resolvePinnedProtectionEnabledForExpiry(
+            val pinnedPolicy = resolvePinnedExpiryPolicy(
                 timerRepository.preferencesDataSource
             )
             if (!isActive || activeRunId != runId) return@launch
 
             val outcome = pinnedExpiryHandler.handleExpiry(
-                pinnedProtectionEnabled = pinnedProtectionEnabled,
+                pinnedProtectionEnabled = pinnedPolicy.shieldAndWatchEnabled,
+                allowShizukuUnpin = pinnedPolicy.allowShizukuUnpin,
                 isStillActive = { activeRunId == runId },
             )
             if (!isActive || activeRunId != runId) return@launch
@@ -504,7 +516,7 @@ class LockTimerService : Service() {
                     delay(800)
                     withContext(Dispatchers.Main) {
                         if (activeRunId != runId) return@withContext
-                        if (pinnedProtectionEnabled && appPinningController.isAppPinned()) {
+                        if (pinnedPolicy.shieldAndWatchEnabled && appPinningController.isAppPinned()) {
                             startPinnedShieldProtection(runId = runId, lockFailed = false)
                             return@withContext
                         }
@@ -724,7 +736,9 @@ class LockTimerService : Service() {
         const val ACTION_STOP = "com.bl4ckswordsman.nightjar.action.STOP_TIMER"
         const val EXTRA_DURATION_SECONDS = "extra_duration_seconds"
         const val EXTRA_COMMITMENT_MODE = "extra_commitment_mode"
+        const val EXTRA_REQUIRE_PIN_TO_STOP = "extra_require_pin_to_stop"
         const val EXTRA_FORCE_STOP = "extra_force_stop"
+        const val EXTRA_CREDENTIAL_VERIFIED = "extra_credential_verified"
         const val EXTRA_EXPECTED_STARTED_AT_MILLIS = "extra_expected_started_at_millis"
         const val NO_EXPECTED_STARTED_AT = -1L
         private const val NOTIFICATION_ID = 1001
@@ -806,19 +820,22 @@ class LockTimerService : Service() {
         fun startIntent(
             context: Context,
             durationSeconds: Long,
-            commitmentMode: Boolean = false
+            commitmentMode: Boolean = false,
+            requirePinToStop: Boolean = false,
         ): Intent =
             Intent(context, LockTimerService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DURATION_SECONDS, durationSeconds)
                 putExtra(EXTRA_COMMITMENT_MODE, commitmentMode)
+                putExtra(EXTRA_REQUIRE_PIN_TO_STOP, commitmentMode && requirePinToStop)
             }
 
         /**
          * Returns true when an incoming [ACTION_STOP] command should stop the active countdown or
          * clear an orphaned timer restored after process death. Rejects stops once expiry has
          * started for a live run, enforces [commitmentMode] unless [force] is true for live runs,
-         * and rejects intents scoped to a different run.
+         * enforces [credentialVerified] when [commitmentMode], [requirePinToStop], and
+         * [deviceSecure] are all true, and rejects intents scoped to a different run.
          */
         internal fun shouldHandleStopCommand(
             countdownActive: Boolean,
@@ -828,9 +845,15 @@ class LockTimerService : Service() {
             force: Boolean,
             expectedStartedAtMillis: Long,
             repositoryState: TimerState,
+            requirePinToStop: Boolean = false,
+            deviceSecure: Boolean = false,
+            credentialVerified: Boolean = false,
         ): Boolean {
             if (countdownActive) {
                 if (commitmentMode && !force) return false
+                if (commitmentMode && requirePinToStop && deviceSecure && !credentialVerified) {
+                    return false
+                }
                 return expectedStartedAtMillis == NO_EXPECTED_STARTED_AT ||
                     activeStartedAtMillis == expectedStartedAtMillis
             }
@@ -842,22 +865,44 @@ class LockTimerService : Service() {
         }
 
         /**
-         * Reads whether pinned-app protection should run on timer expiry.
-         *
-         * Fails closed (`false`) if preferences cannot be read so a DataStore I/O error can never
-         * override an explicit opt-out and trigger a privileged Shizuku unpin.
+         * Expiry-time pinned-app policy separating local shield/watcher protection from the
+         * privileged Shizuku auto-unpin action.
          */
-        internal suspend fun resolvePinnedProtectionEnabledForExpiry(
+        internal data class PinnedExpiryPolicy(
+            val shieldAndWatchEnabled: Boolean,
+            val allowShizukuUnpin: Boolean,
+        )
+
+        /**
+         * Resolves pinned-app expiry behavior:
+         * - Explicit `true` (or unset default): enables both local shield/watcher and Shizuku unpin.
+         * - Explicit `false`: respects the user opt-out and disables both.
+         * - Read error (`null` or non-cancellation exception): keeps the local shield/watcher
+         *   active while withholding privileged Shizuku unpin so an unknown opt-out is never
+         *   overridden.
+         */
+        internal suspend fun resolvePinnedExpiryPolicy(
             preferencesDataSource: TimerPreferencesDataSource,
-        ): Boolean = try {
-            preferencesDataSource.readPinnedAppProtectionEnabledOrNull() ?: false
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            runCatching {
-                Log.w(TAG, "Failed to read pinnedAppProtectionEnabled on expiry; failing closed", e)
+        ): PinnedExpiryPolicy {
+            val enabled = try {
+                preferencesDataSource.readPinnedAppProtectionEnabledOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                runCatching {
+                    Log.w(
+                        TAG,
+                        "Failed to read pinnedAppProtectionEnabled on expiry; keeping shield without Shizuku",
+                        e,
+                    )
+                }
+                null
             }
-            false
+            return when (enabled) {
+                true -> PinnedExpiryPolicy(shieldAndWatchEnabled = true, allowShizukuUnpin = true)
+                false -> PinnedExpiryPolicy(shieldAndWatchEnabled = false, allowShizukuUnpin = false)
+                null -> PinnedExpiryPolicy(shieldAndWatchEnabled = true, allowShizukuUnpin = false)
+            }
         }
 
         /** Creates an [Intent] to stop the active timer countdown service. */
@@ -865,10 +910,12 @@ class LockTimerService : Service() {
             context: Context,
             force: Boolean = false,
             expectedStartedAtMillis: Long = NO_EXPECTED_STARTED_AT,
+            credentialVerified: Boolean = false,
         ): Intent =
             Intent(context, LockTimerService::class.java).apply {
                 action = ACTION_STOP
                 putExtra(EXTRA_FORCE_STOP, force)
+                putExtra(EXTRA_CREDENTIAL_VERIFIED, credentialVerified)
                 if (expectedStartedAtMillis != NO_EXPECTED_STARTED_AT) {
                     putExtra(EXTRA_EXPECTED_STARTED_AT_MILLIS, expectedStartedAtMillis)
                 }

@@ -209,4 +209,29 @@ class BootReceiverTest {
             startService = { _, _ -> throw SecurityException("Boot FGS blocked") }
         )
     }
+
+    @Test
+    fun `resumes committed timer with requirePinToStop preserved`() = runTest {
+        val now = 1_000_000L
+        val startedAt = now - 60_000L
+        val prefs = TimerPreferences(
+            lastDurationSeconds = 300L,
+            startedAtMillis = startedAt,
+            commitmentMode = true,
+            requirePinToStop = true,
+        )
+        whenever(mockDataSource.preferences).thenReturn(MutableStateFlow(prefs))
+
+        var launchedIntent: Intent? = null
+        receiver.handleBoot(
+            context = context,
+            preferencesDataSource = mockDataSource,
+            currentTimeMillis = now,
+            startService = { _, intent -> launchedIntent = intent }
+        )
+
+        val intent = checkNotNull(launchedIntent)
+        assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_COMMITMENT_MODE, false))
+        assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false))
+    }
 }

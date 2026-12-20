@@ -260,7 +260,7 @@ class LockTimerServiceIntentTest {
         )
     }
 
-    // ── resolvePinnedProtectionEnabledForExpiry ───────────────────────────────
+    // ── resolvePinnedExpiryPolicy ─────────────────────────────────────────────
 
     private fun fakeDataSource(flow: Flow<Preferences>): TimerPreferencesDataSource =
         TimerPreferencesDataSource(
@@ -273,34 +273,149 @@ class LockTimerServiceIntentTest {
         )
 
     @Test
-    fun `resolvePinnedProtectionEnabledForExpiry returns true when key is unset`() = runTest {
+    fun `resolvePinnedExpiryPolicy enables shield and Shizuku when key is unset`() = runTest {
         val dataSource = fakeDataSource(flowOf(preferencesOf()))
-        assertTrue(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+        assertEquals(
+            LockTimerService.Companion.PinnedExpiryPolicy(
+                shieldAndWatchEnabled = true,
+                allowShizukuUnpin = true,
+            ),
+            LockTimerService.resolvePinnedExpiryPolicy(dataSource),
+        )
     }
 
     @Test
-    fun `resolvePinnedProtectionEnabledForExpiry respects explicit opt-out`() = runTest {
+    fun `resolvePinnedExpiryPolicy respects explicit opt-out`() = runTest {
         val dataSource = fakeDataSource(
             flowOf(preferencesOf(TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED to false))
         )
-        assertFalse(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+        assertEquals(
+            LockTimerService.Companion.PinnedExpiryPolicy(
+                shieldAndWatchEnabled = false,
+                allowShizukuUnpin = false,
+            ),
+            LockTimerService.resolvePinnedExpiryPolicy(dataSource),
+        )
     }
 
     @Test
-    fun `resolvePinnedProtectionEnabledForExpiry fails closed on IOException`() = runTest {
+    fun `resolvePinnedExpiryPolicy keeps shield without Shizuku on IOException`() = runTest {
         val dataSource = fakeDataSource(flow { throw IOException("corrupt datastore") })
-        assertFalse(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+        assertEquals(
+            LockTimerService.Companion.PinnedExpiryPolicy(
+                shieldAndWatchEnabled = true,
+                allowShizukuUnpin = false,
+            ),
+            LockTimerService.resolvePinnedExpiryPolicy(dataSource),
+        )
     }
 
     @Test
-    fun `resolvePinnedProtectionEnabledForExpiry fails closed on unexpected exception`() = runTest {
+    fun `resolvePinnedExpiryPolicy keeps shield without Shizuku on unexpected exception`() = runTest {
         val dataSource = fakeDataSource(flow { throw IllegalStateException("unexpected error") })
-        assertFalse(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+        assertEquals(
+            LockTimerService.Companion.PinnedExpiryPolicy(
+                shieldAndWatchEnabled = true,
+                allowShizukuUnpin = false,
+            ),
+            LockTimerService.resolvePinnedExpiryPolicy(dataSource),
+        )
     }
 
     @Test(expected = CancellationException::class)
-    fun `resolvePinnedProtectionEnabledForExpiry rethrows CancellationException`() = runTest {
+    fun `resolvePinnedExpiryPolicy rethrows CancellationException`() = runTest {
         val dataSource = fakeDataSource(flow { throw CancellationException("canceled") })
-        LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource)
+        LockTimerService.resolvePinnedExpiryPolicy(dataSource)
+    }
+
+    // ── PIN / credential verification extras and guards ───────────────────────
+
+    @Test
+    fun `startIntent stores requirePinToStop only when commitmentMode is enabled`() {
+        val committedWithPin = LockTimerService.startIntent(
+            context = context,
+            durationSeconds = 120L,
+            commitmentMode = true,
+            requirePinToStop = true,
+        )
+        assertTrue(committedWithPin.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false))
+
+        val uncommittedWithPin = LockTimerService.startIntent(
+            context = context,
+            durationSeconds = 120L,
+            commitmentMode = false,
+            requirePinToStop = true,
+        )
+        assertFalse(uncommittedWithPin.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, true))
+    }
+
+    @Test
+    fun `stopIntent stores credentialVerified extra`() {
+        val defaultStop = LockTimerService.stopIntent(context, force = true)
+        assertFalse(defaultStop.getBooleanExtra(LockTimerService.EXTRA_CREDENTIAL_VERIFIED, true))
+
+        val verifiedStop = LockTimerService.stopIntent(
+            context = context,
+            force = true,
+            credentialVerified = true,
+        )
+        assertTrue(verifiedStop.getBooleanExtra(LockTimerService.EXTRA_CREDENTIAL_VERIFIED, false))
+    }
+
+    @Test
+    fun `shouldHandleStopCommand enforces credentialVerified for committed PIN runs on secure devices`() {
+        val running = TimerState.Running(
+            totalSeconds = 60L,
+            remainingSeconds = 30L,
+            startedAtMillis = 1_000L,
+        )
+
+        // Secure device with PIN required rejects unverified forced stop
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = true,
+                activeRunId = 1L,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = running,
+                requirePinToStop = true,
+                deviceSecure = true,
+                credentialVerified = false,
+            )
+        )
+
+        // Verified forced stop succeeds
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = true,
+                activeRunId = 1L,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = running,
+                requirePinToStop = true,
+                deviceSecure = true,
+                credentialVerified = true,
+            )
+        )
+
+        // Unsecured device fail-safe allows forced stop even without credentialVerified
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = true,
+                activeRunId = 1L,
+                activeStartedAtMillis = 1_000L,
+                commitmentMode = true,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = running,
+                requirePinToStop = true,
+                deviceSecure = false,
+                credentialVerified = false,
+            )
+        )
     }
 }
