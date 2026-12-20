@@ -275,4 +275,45 @@ class PinnedExpiryHandlerTest {
         assertEquals(1, lockCount)
         assertEquals(UnpinWatchOutcome.LOCK_FAILED, outcome)
     }
+
+    @Test
+    fun `awaitUnpinAndLock stays active when re-pinned during settle delay and locks on later unpin`() = runTest {
+        val controller = FakeAppPinningController(pinned = true, keyguardLocked = false)
+        var lockCount = 0
+        val handler = PinnedExpiryHandler(controller) { lockCount++; true }
+        val screenInteractive = MutableStateFlow(true)
+        var outcome: UnpinWatchOutcome? = null
+
+        val job = launch {
+            outcome = handler.awaitUnpinAndLock(
+                screenInteractive = screenInteractive,
+                pollIntervalMs = 250L,
+                postUnpinSettleMs = 150L,
+            )
+        }
+
+        // Initial unpin detected, enters settle delay
+        runCurrent()
+        controller.pinned = false
+        advanceTimeBy(250L)
+        runCurrent()
+
+        // Device re-pins during the 150ms settle window
+        controller.pinned = true
+        advanceTimeBy(150L)
+        runCurrent()
+        assertTrue(job.isActive)
+        assertEquals(0, lockCount)
+
+        // Later manual unpin completes the watch and locks
+        controller.pinned = false
+        advanceTimeBy(250L)
+        runCurrent()
+        advanceTimeBy(150L)
+        runCurrent()
+
+        assertFalse(job.isActive)
+        assertEquals(1, lockCount)
+        assertEquals(UnpinWatchOutcome.LOCKED, outcome)
+    }
 }

@@ -92,26 +92,37 @@ class PinnedExpiryHandler(
         postUnpinSettleMs: Long = DEFAULT_POST_UNPIN_SETTLE_MS,
     ): UnpinWatchOutcome {
         while (currentCoroutineContext().isActive) {
-            if (!appPinningController.isAppPinned()) break
-            if (!screenInteractive.value) {
-                screenInteractive.first { it }
+            if (appPinningController.isAppPinned()) {
+                if (!screenInteractive.value) {
+                    screenInteractive.first { it }
+                } else {
+                    delay(pollIntervalMs)
+                }
+                continue
+            }
+
+            if (postUnpinSettleMs > 0L) {
+                delay(postUnpinSettleMs)
+            }
+            if (!currentCoroutineContext().isActive) return UnpinWatchOutcome.CANCELED
+            if (appPinningController.isAppPinned()) {
+                continue
+            }
+
+            if (appPinningController.isKeyguardLocked()) {
+                return UnpinWatchOutcome.LOCKED
+            }
+            val locked = lockScreen()
+            if (appPinningController.isAppPinned()) {
+                continue
+            }
+            return if (locked || appPinningController.isKeyguardLocked()) {
+                UnpinWatchOutcome.LOCKED
             } else {
-                delay(pollIntervalMs)
+                UnpinWatchOutcome.LOCK_FAILED
             }
         }
-
-        if (!currentCoroutineContext().isActive || appPinningController.isAppPinned()) {
-            return UnpinWatchOutcome.CANCELED
-        }
-
-        if (postUnpinSettleMs > 0L) {
-            delay(postUnpinSettleMs)
-        }
-        return if (appPinningController.isKeyguardLocked() || lockScreen()) {
-            UnpinWatchOutcome.LOCKED
-        } else {
-            UnpinWatchOutcome.LOCK_FAILED
-        }
+        return UnpinWatchOutcome.CANCELED
     }
 
     companion object {
