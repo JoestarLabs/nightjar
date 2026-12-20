@@ -1,19 +1,25 @@
 package com.bl4ckswordsman.nightjar.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimerPreferencesDataSourceTest {
@@ -201,5 +207,28 @@ class TimerPreferencesDataSourceTest {
         }
         val prefs = dataSource.preferences.first()
         assertEquals(listOf(300L, 900L, 1800L, 3600L), prefs.customPresets)
+    }
+
+    @Test
+    fun testReadPinnedAppProtectionEnabledOrNull() = runTest(testDispatcher) {
+        assertEquals(true, dataSource.readPinnedAppProtectionEnabledOrNull())
+
+        dataSource.savePinnedAppProtectionEnabled(false)
+        assertEquals(false, dataSource.readPinnedAppProtectionEnabledOrNull())
+
+        dataSource.savePinnedAppProtectionEnabled(true)
+        assertEquals(true, dataSource.readPinnedAppProtectionEnabledOrNull())
+    }
+
+    @Test
+    fun testReadPinnedAppProtectionEnabledOrNullReturnsNullOnIOException() = runTest(testDispatcher) {
+        val failingDataStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("disk read error") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("disk write error")
+        }
+        val failingDataSource = TimerPreferencesDataSource(failingDataStore)
+
+        assertNull(failingDataSource.readPinnedAppProtectionEnabledOrNull())
     }
 }

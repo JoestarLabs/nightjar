@@ -1,6 +1,16 @@
 package com.bl4ckswordsman.nightjar.service
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.preferencesOf
+import com.bl4ckswordsman.nightjar.data.TimerPreferenceKeys
+import com.bl4ckswordsman.nightjar.data.TimerPreferencesDataSource
 import com.bl4ckswordsman.nightjar.data.TimerState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.io.IOException
 
 /**
  * Unit tests for [LockTimerService.startIntent] and [LockTimerService.stopIntent].
@@ -247,5 +258,49 @@ class LockTimerServiceIntentTest {
                 repositoryState = running,
             )
         )
+    }
+
+    // ── resolvePinnedProtectionEnabledForExpiry ───────────────────────────────
+
+    private fun fakeDataSource(flow: Flow<Preferences>): TimerPreferencesDataSource =
+        TimerPreferencesDataSource(
+            object : DataStore<Preferences> {
+                override val data: Flow<Preferences> = flow
+                override suspend fun updateData(
+                    transform: suspend (t: Preferences) -> Preferences
+                ): Preferences = throw UnsupportedOperationException()
+            }
+        )
+
+    @Test
+    fun `resolvePinnedProtectionEnabledForExpiry returns true when key is unset`() = runTest {
+        val dataSource = fakeDataSource(flowOf(preferencesOf()))
+        assertTrue(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+    }
+
+    @Test
+    fun `resolvePinnedProtectionEnabledForExpiry respects explicit opt-out`() = runTest {
+        val dataSource = fakeDataSource(
+            flowOf(preferencesOf(TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED to false))
+        )
+        assertFalse(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+    }
+
+    @Test
+    fun `resolvePinnedProtectionEnabledForExpiry fails closed on IOException`() = runTest {
+        val dataSource = fakeDataSource(flow { throw IOException("corrupt datastore") })
+        assertFalse(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+    }
+
+    @Test
+    fun `resolvePinnedProtectionEnabledForExpiry fails closed on unexpected exception`() = runTest {
+        val dataSource = fakeDataSource(flow { throw IllegalStateException("unexpected error") })
+        assertFalse(LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource))
+    }
+
+    @Test(expected = CancellationException::class)
+    fun `resolvePinnedProtectionEnabledForExpiry rethrows CancellationException`() = runTest {
+        val dataSource = fakeDataSource(flow { throw CancellationException("canceled") })
+        LockTimerService.resolvePinnedProtectionEnabledForExpiry(dataSource)
     }
 }

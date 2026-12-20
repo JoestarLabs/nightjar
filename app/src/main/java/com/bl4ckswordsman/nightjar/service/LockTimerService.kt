@@ -23,10 +23,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.data.SunsetAnimation
+import com.bl4ckswordsman.nightjar.data.TimerPreferencesDataSource
 import com.bl4ckswordsman.nightjar.data.TimerRepository
 import com.bl4ckswordsman.nightjar.data.TimerState
 import com.bl4ckswordsman.nightjar.receiver.LockDeviceAdminReceiver
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -482,9 +484,9 @@ class LockTimerService : Service() {
             }
             if (!isActive || activeRunId != runId) return@launch
 
-            val pinnedProtectionEnabled = runCatching {
-                timerRepository.preferencesDataSource.preferences.first().pinnedAppProtectionEnabled
-            }.getOrDefault(true)
+            val pinnedProtectionEnabled = resolvePinnedProtectionEnabledForExpiry(
+                timerRepository.preferencesDataSource
+            )
             if (!isActive || activeRunId != runId) return@launch
 
             val outcome = pinnedExpiryHandler.handleExpiry(
@@ -837,6 +839,25 @@ class LockTimerService : Service() {
                     repositoryState.startedAtMillis == expectedStartedAtMillis
             }
             return false
+        }
+
+        /**
+         * Reads whether pinned-app protection should run on timer expiry.
+         *
+         * Fails closed (`false`) if preferences cannot be read so a DataStore I/O error can never
+         * override an explicit opt-out and trigger a privileged Shizuku unpin.
+         */
+        internal suspend fun resolvePinnedProtectionEnabledForExpiry(
+            preferencesDataSource: TimerPreferencesDataSource,
+        ): Boolean = try {
+            preferencesDataSource.readPinnedAppProtectionEnabledOrNull() ?: false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            runCatching {
+                Log.w(TAG, "Failed to read pinnedAppProtectionEnabled on expiry; failing closed", e)
+            }
+            false
         }
 
         /** Creates an [Intent] to stop the active timer countdown service. */
