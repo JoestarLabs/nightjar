@@ -97,7 +97,7 @@ fun HomeScreen(
 ) {
     val timerState by viewModel.timerState.collectAsStateWithLifecycle()
     val commitmentMode by viewModel.commitmentMode.collectAsStateWithLifecycle()
-    val requirePinToStop by viewModel.requirePinToStop.collectAsStateWithLifecycle()
+    val requirePinToStopPolicy by viewModel.requirePinToStopPolicy.collectAsStateWithLifecycle()
     val presets by viewModel.presets.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -358,7 +358,8 @@ fun HomeScreen(
     }
 
     if (showEmergencySheet) {
-        val requiresPinNow = requirePinToStop && deviceAuthenticator.isDeviceSecure(context)
+        val requiresPinNow = (requirePinToStopPolicy != false) &&
+            deviceAuthenticator.isDeviceSecure(context)
         val authTitle = stringResource(R.string.auth_stop_timer_title)
         val authSubtitle = stringResource(R.string.auth_stop_timer_subtitle)
 
@@ -413,7 +414,9 @@ fun HomeScreen(
                             showEmergencySheet = false
                             return@EmergencyUnlockSlider
                         }
-                        if (!requiresPinNow) {
+                        val pinRequired = (viewModel.requirePinToStopPolicy.value != false) &&
+                            deviceAuthenticator.isDeviceSecure(context)
+                        if (!pinRequired) {
                             exitHint = DialExit.EmergencyUnlock
                             viewModel.stopTimer(
                                 force = true,
@@ -448,6 +451,7 @@ fun HomeScreen(
                                         viewModel.stopTimer(
                                             force = true,
                                             expectedStartedAtMillis = expectedStartedAt,
+                                            credentialVerified = true,
                                         )
                                         showEmergencySheet = false
                                     }

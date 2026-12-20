@@ -8,6 +8,7 @@ import com.bl4ckswordsman.nightjar.data.TimerState
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -207,5 +209,50 @@ class TimerViewModelTest {
 
         assertTrue(freshVm.requirePinToStop.value)
         assertFalse(freshVm.pinnedAppProtectionEnabled.value)
+    }
+
+    @Test
+    fun `requirePinToStopPolicy stays null while unresolved or on read error and resolves on normal reads`() = runTest {
+        val prefsFlow = MutableSharedFlow<TimerPreferences>(replay = 0)
+        whenever(mockDataSource.preferences).thenReturn(prefsFlow)
+        val freshVm = TimerViewModel(mockContext, TimerRepository(mockDataSource))
+
+        testDispatcher.scheduler.runCurrent()
+        assertNull(freshVm.requirePinToStopPolicy.value)
+
+        prefsFlow.emit(TimerPreferences(requirePinToStop = false, fromReadError = true))
+        testDispatcher.scheduler.runCurrent()
+        assertNull(freshVm.requirePinToStopPolicy.value)
+
+        prefsFlow.emit(TimerPreferences(requirePinToStop = false, fromReadError = false))
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(false, freshVm.requirePinToStopPolicy.value)
+
+        prefsFlow.emit(TimerPreferences(requirePinToStop = true, fromReadError = false))
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(true, freshVm.requirePinToStopPolicy.value)
+    }
+
+    @Test
+    fun `startTimer forwards requirePinToStop when commitmentMode and requirePinToStop are enabled`() = runTest {
+        val prefsFlow = MutableStateFlow(
+            TimerPreferences(
+                lastDurationSeconds = 120L,
+                commitmentMode = true,
+                requirePinToStop = true,
+            )
+        )
+        whenever(mockDataSource.preferences).thenReturn(prefsFlow)
+        val freshVm = TimerViewModel(mockContext, TimerRepository(mockDataSource))
+
+        freshVm.setSelectedSeconds(120L)
+        freshVm.startTimer()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        org.mockito.kotlin.verify(mockContext).startForegroundService(org.mockito.kotlin.argThat {
+            action == com.bl4ckswordsman.nightjar.service.LockTimerService.ACTION_START &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_COMMITMENT_MODE, false) &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false)
+        })
     }
 }

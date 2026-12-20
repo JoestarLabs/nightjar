@@ -74,6 +74,14 @@ class TimerViewModel @Inject constructor(
     /** Whether stopping a committed timer requires device credential verification. */
     val requirePinToStop: StateFlow<Boolean> = _requirePinToStop.asStateFlow()
 
+    private val _requirePinToStopPolicy = MutableStateFlow<Boolean?>(null)
+
+    /**
+     * Resolved PIN-to-stop policy: `null` while preferences are loading or after a DataStore
+     * read error so emergency unlock fails closed instead of bypassing device credential.
+     */
+    val requirePinToStopPolicy: StateFlow<Boolean?> = _requirePinToStopPolicy.asStateFlow()
+
     private val _pinnedAppProtectionEnabled = MutableStateFlow(true)
 
     /** Whether pinned-app protection (auto-unpin / overlay shield) is enabled on timer expiry. */
@@ -147,10 +155,18 @@ class TimerViewModel @Inject constructor(
         val duration = selectedSeconds
         if (duration <= 0) return
         viewModelScope.launch {
-            val currentCommitment = repository.preferencesDataSource.preferences.first().commitmentMode
+            val currentPrefs = repository.preferencesDataSource.preferences.first()
+            val currentCommitment = currentPrefs.commitmentMode
+            val currentRequirePin = currentCommitment &&
+                (currentPrefs.fromReadError || currentPrefs.requirePinToStop)
             ContextCompat.startForegroundService(
                 context,
-                LockTimerService.startIntent(context, duration, currentCommitment)
+                LockTimerService.startIntent(
+                    context = context,
+                    durationSeconds = duration,
+                    commitmentMode = currentCommitment,
+                    requirePinToStop = currentRequirePin,
+                )
             )
             repository.preferencesDataSource.saveLastDuration(duration)
         }
@@ -160,6 +176,7 @@ class TimerViewModel @Inject constructor(
     fun stopTimer(
         force: Boolean = false,
         expectedStartedAtMillis: Long = LockTimerService.NO_EXPECTED_STARTED_AT,
+        credentialVerified: Boolean = false,
     ) {
         val current = repository.currentState as? TimerState.Running ?: return
         if (!force && _commitmentMode.value) return
@@ -174,6 +191,7 @@ class TimerViewModel @Inject constructor(
                 context = context,
                 force = force,
                 expectedStartedAtMillis = targetStartedAt,
+                credentialVerified = credentialVerified,
             )
         )
     }
@@ -204,6 +222,8 @@ class TimerViewModel @Inject constructor(
                 _sunsetAudioEnabled.value = prefs.sunsetAudioEnabled
                 // Restore kid-proofing settings
                 _requirePinToStop.value = prefs.requirePinToStop
+                _requirePinToStopPolicy.value =
+                    if (prefs.fromReadError) null else prefs.requirePinToStop
                 _pinnedAppProtectionEnabled.value = prefs.pinnedAppProtectionEnabled
                 // Only update selected seconds if timer is not running
                 if (repository.currentState is TimerState.Idle) {

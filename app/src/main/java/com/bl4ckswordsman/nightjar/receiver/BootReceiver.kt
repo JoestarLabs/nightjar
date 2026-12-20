@@ -74,6 +74,7 @@ class BootReceiver : BroadcastReceiver() {
         val startedAt = prefs.startedAtMillis
         val duration = prefs.lastDurationSeconds
         val commitmentMode = prefs.commitmentMode
+        val requirePinToStop = commitmentMode && (prefs.fromReadError || prefs.requirePinToStop)
 
         if (startedAt > 0L && duration > 0L) {
             val elapsedSeconds = (currentTimeMillis - startedAt) / 1_000
@@ -85,10 +86,15 @@ class BootReceiver : BroadcastReceiver() {
             val remaining = duration - elapsedSeconds
             if (remaining > 5) {
                 try {
-                    // Resume timer with remaining seconds and preserved commitment mode
+                    // Resume timer with remaining seconds and preserved commitment / PIN policy
                     startService(
                         context,
-                        LockTimerService.startIntent(context, remaining, commitmentMode)
+                        LockTimerService.startIntent(
+                            context = context,
+                            durationSeconds = remaining,
+                            commitmentMode = commitmentMode,
+                            requirePinToStop = requirePinToStop,
+                        )
                     )
                 } catch (e: Exception) {
                     Log.w(TAG, "Unable to start foreground service on boot", e)
