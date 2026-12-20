@@ -6,6 +6,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Result of executing timer-expiry handling with pinned-app protection.
@@ -33,49 +36,115 @@ enum class UnpinWatchOutcome {
  */
 class PinnedExpiryHandler(
     private val appPinningController: AppPinningController,
+    private val lockContext: CoroutineContext = EmptyCoroutineContext,
     private val lockScreen: () -> Boolean,
 ) {
+    private sealed interface GuardedLockResult {
+        data object Canceled : GuardedLockResult
+        data class Attempted(
+            val locked: Boolean,
+            val keyguardLocked: Boolean,
+            val appPinned: Boolean,
+        ) : GuardedLockResult
+    }
+
+    /**
+     * Runs the active-run check, pin/keyguard inspection, and optional [lockScreen] invocation
+     * inside a single [lockContext] block so stale-run checks and locking are serialized on the
+     * caller's run-lifecycle thread.
+     */
+    private suspend fun attemptGuardedLock(
+        isStillActive: () -> Boolean,
+        lockWhenPinned: Boolean = true,
+        skipLockIfKeyguardLocked: Boolean = false,
+    ): GuardedLockResult = withContext(lockContext) {
+        currentCoroutineContext().ensureActive()
+        if (!isStillActive()) return@withContext GuardedLockResult.Canceled
+        val pinnedBefore = appPinningController.isAppPinned()
+        if (pinnedBefore && !lockWhenPinned) {
+            return@withContext GuardedLockResult.Attempted(
+                locked = false,
+                keyguardLocked = false,
+                appPinned = true,
+            )
+        }
+        if (skipLockIfKeyguardLocked && appPinningController.isKeyguardLocked()) {
+            return@withContext GuardedLockResult.Attempted(
+                locked = false,
+                keyguardLocked = true,
+                appPinned = false,
+            )
+        }
+        val locked = lockScreen()
+        GuardedLockResult.Attempted(
+            locked = locked,
+            keyguardLocked = appPinningController.isKeyguardLocked(),
+            appPinned = pinnedBefore || appPinningController.isAppPinned(),
+        )
+    }
+
     /**
      * Evaluates pinned state on timer expiry:
-     * - If the run is no longer active before locking: return [ExpiryOutcome.CANCELED] without locking.
-     * - If protection is disabled or no app is pinned: lock immediately -> [ExpiryOutcome.LOCKED_NORMALLY]
-     *   (or [ExpiryOutcome.LOCK_FAILED] if locking fails while unlocked).
-     * - If Shizuku unpin succeeds and exits pinning: lock immediately -> [ExpiryOutcome.UNPINNED_AND_LOCKED]
-     *   (or [ExpiryOutcome.LOCK_FAILED] if locking fails while unlocked).
-     * - Otherwise: attempt to turn the screen off now and return [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH]
-     *   (or [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED] so the caller reports the lock failure
-     *   while still attaching and retaining the shield).
+     * - If the run is no longer active before unpinning or locking: return
+     *   [ExpiryOutcome.CANCELED] without performing that action.
+     * - If protection is disabled or no app is pinned: lock on [lockContext] ->
+     *   [ExpiryOutcome.LOCKED_NORMALLY] (or [ExpiryOutcome.LOCK_FAILED] if locking fails while
+     *   unlocked). If protection is enabled and an app becomes pinned before or during locking,
+     *   return [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH] (or
+     *   [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED]).
+     * - If Shizuku unpin succeeds and no pin is active before or after locking on [lockContext]:
+     *   return [ExpiryOutcome.UNPINNED_AND_LOCKED] (or [ExpiryOutcome.LOCK_FAILED] if locking
+     *   fails while unlocked).
+     * - Otherwise: attempt to turn the screen off now and return
+     *   [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH] (or
+     *   [ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED] so the caller reports the lock
+     *   failure while still attaching and retaining the shield).
      */
     suspend fun handleExpiry(
         pinnedProtectionEnabled: Boolean,
         isStillActive: () -> Boolean = { true },
     ): ExpiryOutcome {
         if (!pinnedProtectionEnabled || !appPinningController.isAppPinned()) {
-            currentCoroutineContext().ensureActive()
-            if (!isStillActive()) return ExpiryOutcome.CANCELED
-            return if (lockScreen() || appPinningController.isKeyguardLocked()) {
-                ExpiryOutcome.LOCKED_NORMALLY
-            } else {
-                ExpiryOutcome.LOCK_FAILED
+            return when (val result = attemptGuardedLock(isStillActive)) {
+                GuardedLockResult.Canceled -> ExpiryOutcome.CANCELED
+                is GuardedLockResult.Attempted -> {
+                    val locked = result.locked || result.keyguardLocked
+                    if (pinnedProtectionEnabled && result.appPinned) {
+                        if (locked) {
+                            ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH
+                        } else {
+                            ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED
+                        }
+                    } else if (locked) {
+                        ExpiryOutcome.LOCKED_NORMALLY
+                    } else {
+                        ExpiryOutcome.LOCK_FAILED
+                    }
+                }
             }
         }
+
+        val activeBeforeUnpin = withContext(lockContext) {
+            currentCoroutineContext().ensureActive()
+            isStillActive()
+        }
+        if (!activeBeforeUnpin) return ExpiryOutcome.CANCELED
 
         val unpinned = appPinningController.tryUnpinViaShizuku()
         currentCoroutineContext().ensureActive()
-        if (!isStillActive()) return ExpiryOutcome.CANCELED
 
-        if (unpinned) {
-            return if (lockScreen() || appPinningController.isKeyguardLocked()) {
-                ExpiryOutcome.UNPINNED_AND_LOCKED
-            } else {
-                ExpiryOutcome.LOCK_FAILED
+        return when (val result = attemptGuardedLock(isStillActive)) {
+            GuardedLockResult.Canceled -> ExpiryOutcome.CANCELED
+            is GuardedLockResult.Attempted -> {
+                val locked = result.locked || result.keyguardLocked
+                if (unpinned && !result.appPinned) {
+                    if (locked) ExpiryOutcome.UNPINNED_AND_LOCKED else ExpiryOutcome.LOCK_FAILED
+                } else if (locked) {
+                    ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH
+                } else {
+                    ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED
+                }
             }
-        }
-
-        return if (lockScreen() || appPinningController.isKeyguardLocked()) {
-            ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH
-        } else {
-            ExpiryOutcome.REQUIRES_SHIELD_AND_WATCH_LOCK_FAILED
         }
     }
 
@@ -84,12 +153,14 @@ class PinnedExpiryHandler(
      * completely while [screenInteractive] is `false` to avoid waking the device when asleep.
      *
      * Once unpinned, waits [postUnpinSettleMs] for Android's own unpin keyguard transition and
-     * calls [lockScreen] if the keyguard is not yet locked.
+     * runs the [isStillActive] check, keyguard check, and [lockScreen] call atomically on
+     * [lockContext] if the keyguard is not yet locked and the run is still active.
      */
     suspend fun awaitUnpinAndLock(
         screenInteractive: StateFlow<Boolean>,
         pollIntervalMs: Long = DEFAULT_POLL_INTERVAL_MS,
         postUnpinSettleMs: Long = DEFAULT_POST_UNPIN_SETTLE_MS,
+        isStillActive: () -> Boolean = { true },
     ): UnpinWatchOutcome {
         while (currentCoroutineContext().isActive) {
             if (appPinningController.isAppPinned()) {
@@ -109,17 +180,24 @@ class PinnedExpiryHandler(
                 continue
             }
 
-            if (appPinningController.isKeyguardLocked()) {
-                return UnpinWatchOutcome.LOCKED
-            }
-            val locked = lockScreen()
-            if (appPinningController.isAppPinned()) {
-                continue
-            }
-            return if (locked || appPinningController.isKeyguardLocked()) {
-                UnpinWatchOutcome.LOCKED
-            } else {
-                UnpinWatchOutcome.LOCK_FAILED
+            when (
+                val result = attemptGuardedLock(
+                    isStillActive = isStillActive,
+                    lockWhenPinned = false,
+                    skipLockIfKeyguardLocked = true,
+                )
+            ) {
+                GuardedLockResult.Canceled -> return UnpinWatchOutcome.CANCELED
+                is GuardedLockResult.Attempted -> {
+                    if (result.appPinned) {
+                        continue
+                    }
+                    return if (result.locked || result.keyguardLocked) {
+                        UnpinWatchOutcome.LOCKED
+                    } else {
+                        UnpinWatchOutcome.LOCK_FAILED
+                    }
+                }
             }
         }
         return UnpinWatchOutcome.CANCELED
