@@ -132,4 +132,51 @@ class LockTimerServiceNotificationTest {
             )
         )
     }
+
+    @Test
+    fun shouldUpdateNotification_updatesSmoothlyForShortTimers() {
+        // 30s / 20 = 1 -> floored to 2s minimum interval
+        assertFalse(
+            LockTimerService.shouldUpdateNotification(
+                durationSeconds = 30L,
+                remainingSeconds = 29L,
+                lastNotifiedRemaining = 30L,
+                isUrgent = true,
+                lastNotifiedUrgent = true,
+                isAlertTick = false,
+            )
+        )
+        assertTrue(
+            LockTimerService.shouldUpdateNotification(
+                durationSeconds = 30L,
+                remainingSeconds = 28L,
+                lastNotifiedRemaining = 30L,
+                isUrgent = true,
+                lastNotifiedUrgent = true,
+                isAlertTick = false,
+            )
+        )
+
+        // 60s / 20 = 3s interval
+        assertFalse(
+            LockTimerService.shouldUpdateNotification(
+                durationSeconds = 60L,
+                remainingSeconds = 58L,
+                lastNotifiedRemaining = 60L,
+                isUrgent = true,
+                lastNotifiedUrgent = true,
+                isAlertTick = false,
+            )
+        )
+        assertTrue(
+            LockTimerService.shouldUpdateNotification(
+                durationSeconds = 60L,
+                remainingSeconds = 57L,
+                lastNotifiedRemaining = 60L,
+                isUrgent = true,
+                lastNotifiedUrgent = true,
+                isAlertTick = false,
+            )
+        )
+    }
 }

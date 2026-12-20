@@ -60,4 +60,17 @@ class LockTimerServiceNotificationBuilderTest {
         assertEquals(1L, remAt89s)
         assertEquals(1_000L, LockTimerService.computeNextTickDelayMs(endTimeMs, remAt89s, nowMs = 89_000L))
     }
+
+    @Test
+    fun `buildNotification offsets chronometer when by 999ms to match ceiling countdown`() {
+        val service = Robolectric.setupService(LockTimerService::class.java)
+        val endMs = 1_700_000_060_000L
+        val notification = service.buildNotification(
+            durationSeconds = 60L,
+            countdownEndEpochMs = endMs,
+            remainingSeconds = 60L,
+        )
+
+        assertEquals(endMs + TimerNotificationFactory.CHRONOMETER_CEILING_OFFSET_MS, notification.`when`)
+    }
 }

@@ -50,6 +50,8 @@ internal class TimerNotificationFactory(private val context: Context) {
             .coerceIn(0L, durationSeconds.coerceAtLeast(0L))
             .toInt()
 
+        val chronometerWhen = countdownEndEpochMs + CHRONOMETER_CEILING_OFFSET_MS
+
         if (Build.VERSION.SDK_INT >= 36) {
             val segmentColor = ContextCompat.getColor(
                 context,
@@ -61,6 +63,7 @@ internal class TimerNotificationFactory(private val context: Context) {
             )
             val progressStyle = Notification.ProgressStyle()
                 .setProgress(clampedProgress)
+                .setStyledByProgress(true)
                 .addProgressSegment(
                     Notification.ProgressStyle.Segment(safeTotal)
                         .setColor(segmentColor)
@@ -74,7 +77,7 @@ internal class TimerNotificationFactory(private val context: Context) {
                 .setColor(segmentColor)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setContentTitle(localizedContext.getString(R.string.notification_title))
-                .setWhen(countdownEndEpochMs)
+                .setWhen(chronometerWhen)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setOngoing(true)
@@ -101,7 +104,7 @@ internal class TimerNotificationFactory(private val context: Context) {
             val builder = NotificationCompat.Builder(context, NightjarApp.CHANNEL_TIMER_ID)
                 .setSmallIcon(smallIconRes)
                 .setContentTitle(localizedContext.getString(R.string.notification_title))
-                .setWhen(countdownEndEpochMs)
+                .setWhen(chronometerWhen)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setOngoing(true)
@@ -227,5 +230,10 @@ internal class TimerNotificationFactory(private val context: Context) {
             cachedUiNightMode = nightMode
         }
         return cachedLockBitmap
+    }
+
+    companion object {
+        /** Aligns Android's truncating countdown Chronometer with ceiling-rounded remaining seconds. */
+        internal const val CHRONOMETER_CEILING_OFFSET_MS = 999L
     }
 }
