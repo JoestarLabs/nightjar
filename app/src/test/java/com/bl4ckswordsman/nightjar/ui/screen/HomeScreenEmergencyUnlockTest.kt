@@ -310,4 +310,39 @@ class HomeScreenEmergencyUnlockTest {
         assertEquals(1, fakeAuth.authCalls)
         assertNull(shadowOf(app).nextStartedService)
     }
+
+    @Test
+    fun slider_usesLatchedRunningPolicy_whenSettingToggledOffAfterStart() {
+        preferencesFlow.value = TimerPreferences(
+            commitmentMode = false,
+            requirePinToStop = false,
+        )
+        repository.updateState(
+            TimerState.Running(
+                totalSeconds = 300L,
+                remainingSeconds = 250L,
+                startedAtMillis = 1_000L,
+                commitmentMode = true,
+                requirePinToStop = true,
+            )
+        )
+        val fakeAuth = FakeDeviceCredentialAuthenticator(secure = true)
+        val vm = TimerViewModel(app, repository)
+        renderHomeScreen(vm, fakeAuth)
+
+        openEmergencySheetAndSlide()
+
+        // Must honor latched true policy from Running state, not the later off-toggle
+        assertEquals(1, fakeAuth.authCalls)
+        assertNull(shadowOf(app).nextStartedService)
+
+        fakeAuth.lastCallback?.invoke(DeviceAuthOutcome.AUTHENTICATED, null)
+        composeTestRule.mainClock.advanceTimeBy(500L)
+
+        val startedService = shadowOf(app).nextStartedService
+        assertNotNull(startedService)
+        assertEquals(LockTimerService.ACTION_STOP, startedService.action)
+        assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_FORCE_STOP, false))
+        assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_CREDENTIAL_VERIFIED, false))
+    }
 }

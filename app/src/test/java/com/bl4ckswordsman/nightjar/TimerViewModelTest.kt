@@ -255,4 +255,39 @@ class TimerViewModelTest {
                 getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false)
         })
     }
+
+    @Test
+    fun `stopTimer respects latched commitmentMode on Running state even when preference is false`() = runTest {
+        val prefsFlow = MutableStateFlow(
+            TimerPreferences(
+                lastDurationSeconds = 300L,
+                commitmentMode = false,
+                requirePinToStop = false,
+            )
+        )
+        whenever(mockDataSource.preferences).thenReturn(prefsFlow)
+        val repo = TimerRepository(mockDataSource)
+        val vm = TimerViewModel(mockContext, repo)
+        advanceTimeBy(100)
+
+        repo.updateState(
+            TimerState.Running(
+                totalSeconds = 300L,
+                remainingSeconds = 250L,
+                startedAtMillis = 1_234L,
+                commitmentMode = true,
+                requirePinToStop = true,
+            )
+        )
+
+        vm.stopTimer(force = false)
+        org.mockito.kotlin.verify(mockContext, org.mockito.kotlin.never()).startService(org.mockito.kotlin.any())
+
+        vm.stopTimer(force = true, credentialVerified = true)
+        org.mockito.kotlin.verify(mockContext).startService(org.mockito.kotlin.argThat {
+            action == com.bl4ckswordsman.nightjar.service.LockTimerService.ACTION_STOP &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_FORCE_STOP, false) &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_CREDENTIAL_VERIFIED, false)
+        })
+    }
 }

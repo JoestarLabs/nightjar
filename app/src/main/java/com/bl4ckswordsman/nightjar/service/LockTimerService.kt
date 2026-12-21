@@ -249,10 +249,22 @@ class LockTimerService : Service() {
         val startedAt = System.currentTimeMillis()
         val runId = ++activeRunId
         val runStopGate = AtomicBoolean(true)
+        val runCommitmentMode = commitmentMode
+        val runRequirePinToStop = requirePinToStop
         activeStartedAtMillis = startedAt
         activeRunStopGate = runStopGate
 
         persistTimerStart(durationSeconds, startedAt)
+
+        timerRepository.updateState(
+            TimerState.Running(
+                totalSeconds = durationSeconds,
+                remainingSeconds = durationSeconds,
+                startedAtMillis = startedAt,
+                commitmentMode = runCommitmentMode,
+                requirePinToStop = runRequirePinToStop,
+            )
+        )
 
         // Post initial foreground notification so the service is promoted immediately
         startForeground(
@@ -261,7 +273,14 @@ class LockTimerService : Service() {
         )
 
         timerJob = serviceScope.launch {
-            runCountdown(runId, runStopGate, durationSeconds, startedAt)
+            runCountdown(
+                runId = runId,
+                runStopGate = runStopGate,
+                durationSeconds = durationSeconds,
+                startedAt = startedAt,
+                runCommitmentMode = runCommitmentMode,
+                runRequirePinToStop = runRequirePinToStop,
+            )
         }
     }
 
@@ -279,6 +298,8 @@ class LockTimerService : Service() {
         runStopGate: AtomicBoolean,
         durationSeconds: Long,
         startedAt: Long,
+        runCommitmentMode: Boolean,
+        runRequirePinToStop: Boolean,
     ) {
         val prefs = timerRepository.preferencesDataSource.preferences.first()
         val sunsetAnimation = prefs.sunsetAnimation
@@ -301,7 +322,9 @@ class LockTimerService : Service() {
                     TimerState.Running(
                         totalSeconds = durationSeconds,
                         remainingSeconds = remaining,
-                        startedAtMillis = startedAt
+                        startedAtMillis = startedAt,
+                        commitmentMode = runCommitmentMode,
+                        requirePinToStop = runRequirePinToStop,
                     )
                 )
             }
@@ -347,7 +370,9 @@ class LockTimerService : Service() {
                         TimerState.Running(
                             totalSeconds = durationSeconds,
                             remainingSeconds = remaining,
-                            startedAtMillis = startedAt
+                            startedAtMillis = startedAt,
+                            commitmentMode = runCommitmentMode,
+                            requirePinToStop = runRequirePinToStop,
                         )
                     )
                 }
