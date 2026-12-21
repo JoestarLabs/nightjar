@@ -290,4 +290,93 @@ class TimerViewModelTest {
                 getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_CREDENTIAL_VERIFIED, false)
         })
     }
+
+    @Test
+    fun `startTimer fails closed to committed and PIN-protected when preference read fails with no prior load`() = runTest {
+        val prefsFlow = MutableStateFlow(
+            TimerPreferences(
+                commitmentMode = false,
+                requirePinToStop = false,
+                fromReadError = true,
+            )
+        )
+        whenever(mockDataSource.preferences).thenReturn(prefsFlow)
+        val freshVm = TimerViewModel(mockContext, TimerRepository(mockDataSource))
+
+        freshVm.setSelectedSeconds(120L)
+        freshVm.startTimer()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        org.mockito.kotlin.verify(mockContext).startForegroundService(org.mockito.kotlin.argThat {
+            action == com.bl4ckswordsman.nightjar.service.LockTimerService.ACTION_START &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_COMMITMENT_MODE, false) &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false)
+        })
+    }
+
+    @Test
+    fun `startTimer preserves last known policy across transient read error`() = runTest {
+        // Case 1: healthy false policy preserved across transient read error
+        val falseCtx = mock<Context>()
+        val falseDataSource = mock<TimerPreferencesDataSource>()
+        val falseFlow = MutableStateFlow(
+            TimerPreferences(
+                commitmentMode = false,
+                requirePinToStop = false,
+                fromReadError = false,
+            )
+        )
+        whenever(falseDataSource.preferences).thenReturn(falseFlow)
+        val falseVm = TimerViewModel(falseCtx, TimerRepository(falseDataSource))
+        testDispatcher.scheduler.runCurrent()
+
+        falseFlow.value = TimerPreferences(
+            commitmentMode = false,
+            requirePinToStop = false,
+            fromReadError = true,
+        )
+        testDispatcher.scheduler.runCurrent()
+
+        falseVm.setSelectedSeconds(120L)
+        falseVm.startTimer()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        org.mockito.kotlin.verify(falseCtx).startForegroundService(org.mockito.kotlin.argThat {
+            action == com.bl4ckswordsman.nightjar.service.LockTimerService.ACTION_START &&
+                !getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_COMMITMENT_MODE, true) &&
+                !getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, true)
+        })
+
+        // Case 2: healthy true policy preserved across transient read error
+        val trueCtx = mock<Context>()
+        val trueDataSource = mock<TimerPreferencesDataSource>()
+        val trueFlow = MutableStateFlow(
+            TimerPreferences(
+                commitmentMode = true,
+                requirePinToStop = true,
+                fromReadError = false,
+            )
+        )
+        whenever(trueDataSource.preferences).thenReturn(trueFlow)
+        val trueVm = TimerViewModel(trueCtx, TimerRepository(trueDataSource))
+        testDispatcher.scheduler.runCurrent()
+
+        trueFlow.value = TimerPreferences(
+            commitmentMode = false,
+            requirePinToStop = false,
+            fromReadError = true,
+        )
+        testDispatcher.scheduler.runCurrent()
+        assertTrue(trueVm.commitmentMode.value)
+
+        trueVm.setSelectedSeconds(120L)
+        trueVm.startTimer()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        org.mockito.kotlin.verify(trueCtx).startForegroundService(org.mockito.kotlin.argThat {
+            action == com.bl4ckswordsman.nightjar.service.LockTimerService.ACTION_START &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_COMMITMENT_MODE, false) &&
+                getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false)
+        })
+    }
 }

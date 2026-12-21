@@ -71,6 +71,9 @@ class TimerViewModel @Inject constructor(
 
     private val _requirePinToStop = MutableStateFlow(false)
 
+    private var lastKnownCommitmentMode: Boolean? = null
+    private var lastKnownRequirePinToStop: Boolean? = null
+
     /** Whether stopping a committed timer requires device credential verification. */
     val requirePinToStop: StateFlow<Boolean> = _requirePinToStop.asStateFlow()
 
@@ -156,9 +159,16 @@ class TimerViewModel @Inject constructor(
         if (duration <= 0) return
         viewModelScope.launch {
             val currentPrefs = repository.preferencesDataSource.preferences.first()
-            val currentCommitment = currentPrefs.commitmentMode
-            val currentRequirePin = currentCommitment &&
-                (currentPrefs.fromReadError || currentPrefs.requirePinToStop)
+            val currentCommitment = if (currentPrefs.fromReadError) {
+                lastKnownCommitmentMode ?: true
+            } else {
+                currentPrefs.commitmentMode
+            }
+            val currentRequirePin = currentCommitment && if (currentPrefs.fromReadError) {
+                lastKnownRequirePinToStop ?: true
+            } else {
+                currentPrefs.requirePinToStop
+            }
             ContextCompat.startForegroundService(
                 context,
                 LockTimerService.startIntent(
@@ -212,8 +222,16 @@ class TimerViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             repository.preferencesDataSource.preferences.collect { prefs ->
-                // Restore commitment mode from DataStore
-                _commitmentMode.value = prefs.commitmentMode
+                if (!prefs.fromReadError) {
+                    lastKnownCommitmentMode = prefs.commitmentMode
+                    lastKnownRequirePinToStop = prefs.requirePinToStop
+                }
+                // Restore commitment mode from DataStore (preserving last known value across transient read errors)
+                _commitmentMode.value = if (prefs.fromReadError) {
+                    lastKnownCommitmentMode ?: prefs.commitmentMode
+                } else {
+                    prefs.commitmentMode
+                }
                 // Restore custom presets
                 _presets.value = prefs.customPresets
                 // Restore sunset settings
@@ -222,7 +240,11 @@ class TimerViewModel @Inject constructor(
                 _sunsetDurationSeconds.value = prefs.sunsetDurationSeconds
                 _sunsetAudioEnabled.value = prefs.sunsetAudioEnabled
                 // Restore kid-proofing settings
-                _requirePinToStop.value = prefs.requirePinToStop
+                _requirePinToStop.value = if (prefs.fromReadError) {
+                    lastKnownRequirePinToStop ?: prefs.requirePinToStop
+                } else {
+                    prefs.requirePinToStop
+                }
                 _requirePinToStopPolicy.value =
                     if (prefs.fromReadError) null else prefs.requirePinToStop
                 _pinnedAppProtectionEnabled.value = prefs.pinnedAppProtectionEnabled
