@@ -48,18 +48,17 @@ class TimerRepository @Inject constructor(
                 val elapsed = (System.currentTimeMillis() - startedAt) / 1_000L
                 val remaining = duration - elapsed
                 if (remaining > 0L && elapsed >= 0L) {
+                    val latchedCommitment = prefs.activeCommitmentMode ?: prefs.commitmentMode
+                    val latchedRequirePin = latchedCommitment &&
+                        (prefs.activeRequirePinToStop ?: prefs.requirePinToStop)
                     _timerState.compareAndSet(
                         TimerState.Idle,
                         TimerState.Running(
                             totalSeconds = duration,
                             remainingSeconds = remaining,
                             startedAtMillis = startedAt,
-                            commitmentMode = if (prefs.fromReadError) null else prefs.commitmentMode,
-                            requirePinToStop = if (prefs.fromReadError) {
-                                null
-                            } else {
-                                prefs.commitmentMode && prefs.requirePinToStop
-                            },
+                            commitmentMode = if (prefs.fromReadError) null else latchedCommitment,
+                            requirePinToStop = if (prefs.fromReadError) null else latchedRequirePin,
                         )
                     )
                 } else {

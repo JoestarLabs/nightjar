@@ -103,4 +103,29 @@ class TimerRepositoryTest {
         assertFalse(repository.currentState is TimerState.Idle)
         assertTrue(repository.currentState is TimerState.Finished)
     }
+
+    @Test
+    fun `rehydration prefers persisted active stop policy over live preferences`() = runTest {
+        val now = System.currentTimeMillis()
+        val mockDataSource = mock<TimerPreferencesDataSource>()
+        whenever(mockDataSource.preferences).thenReturn(
+            flowOf(
+                TimerPreferences(
+                    lastDurationSeconds = 300L,
+                    startedAtMillis = now - 60_000L,
+                    commitmentMode = false,
+                    requirePinToStop = false,
+                    activeCommitmentMode = true,
+                    activeRequirePinToStop = true,
+                )
+            )
+        )
+        val rehydratedRepo = TimerRepository(mockDataSource)
+
+        val state = kotlinx.coroutines.withTimeout(2_000L) {
+            rehydratedRepo.timerState.first { it is TimerState.Running } as TimerState.Running
+        }
+        assertEquals(true, state.commitmentMode)
+        assertEquals(true, state.requirePinToStop)
+    }
 }

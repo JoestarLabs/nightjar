@@ -234,4 +234,56 @@ class BootReceiverTest {
         assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_COMMITMENT_MODE, false))
         assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false))
     }
+
+    @Test
+    fun `prefers persisted active stop policy when live toggles were later disabled`() = runTest {
+        val now = 1_000_000L
+        val prefs = TimerPreferences(
+            lastDurationSeconds = 300L,
+            startedAtMillis = now - 60_000L,
+            commitmentMode = false,
+            requirePinToStop = false,
+            activeCommitmentMode = true,
+            activeRequirePinToStop = true,
+        )
+        whenever(mockDataSource.preferences).thenReturn(MutableStateFlow(prefs))
+
+        var launchedIntent: Intent? = null
+        receiver.handleBoot(
+            context = context,
+            preferencesDataSource = mockDataSource,
+            currentTimeMillis = now,
+            startService = { _, intent -> launchedIntent = intent }
+        )
+
+        val intent = checkNotNull(launchedIntent)
+        assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_COMMITMENT_MODE, false))
+        assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false))
+    }
+
+    @Test
+    fun `prefers persisted active stop policy when live PIN toggle was later enabled`() = runTest {
+        val now = 1_000_000L
+        val prefs = TimerPreferences(
+            lastDurationSeconds = 300L,
+            startedAtMillis = now - 60_000L,
+            commitmentMode = true,
+            requirePinToStop = true,
+            activeCommitmentMode = true,
+            activeRequirePinToStop = false,
+        )
+        whenever(mockDataSource.preferences).thenReturn(MutableStateFlow(prefs))
+
+        var launchedIntent: Intent? = null
+        receiver.handleBoot(
+            context = context,
+            preferencesDataSource = mockDataSource,
+            currentTimeMillis = now,
+            startService = { _, intent -> launchedIntent = intent }
+        )
+
+        val intent = checkNotNull(launchedIntent)
+        assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_COMMITMENT_MODE, false))
+        assertFalse(intent.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, true))
+    }
 }

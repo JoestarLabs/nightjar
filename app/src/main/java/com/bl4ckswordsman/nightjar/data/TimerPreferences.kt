@@ -35,6 +35,8 @@ object TimerPreferenceKeys {
     val SUNSET_ANIMATION = stringPreferencesKey("sunset_animation")
     val REQUIRE_PIN_TO_STOP = booleanPreferencesKey("require_pin_to_stop")
     val PINNED_APP_PROTECTION_ENABLED = booleanPreferencesKey("pinned_app_protection_enabled")
+    val ACTIVE_COMMITMENT_MODE = booleanPreferencesKey("active_commitment_mode")
+    val ACTIVE_REQUIRE_PIN_TO_STOP = booleanPreferencesKey("active_require_pin_to_stop")
 }
 
 /**
@@ -70,6 +72,8 @@ data class TimerPreferences(
     val sunsetAnimation: SunsetAnimation = SunsetAnimation.FLUID_LIQUID,
     val requirePinToStop: Boolean = false,  // when true, stopping committed timer requires device credential
     val pinnedAppProtectionEnabled: Boolean = true, // when true, pinned apps are unpinned/shielded on expiry
+    val activeCommitmentMode: Boolean? = null, // latched commitment policy for persisted active timer
+    val activeRequirePinToStop: Boolean? = null, // latched PIN policy for persisted active timer
     val fromReadError: Boolean = false,     // true when mapped from emptyPreferences() after an IOException
 )
 
@@ -128,6 +132,8 @@ class TimerPreferencesDataSource(
             sunsetAnimation = animation,
             requirePinToStop = prefs[TimerPreferenceKeys.REQUIRE_PIN_TO_STOP] ?: false,
             pinnedAppProtectionEnabled = prefs[TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED] ?: true,
+            activeCommitmentMode = prefs[TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE],
+            activeRequirePinToStop = prefs[TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP],
             fromReadError = fromReadError,
         )
     }
@@ -139,11 +145,27 @@ class TimerPreferencesDataSource(
         }
     }
 
-    /** Persist that a timer started at [startedAtMillis] with [durationSeconds] duration. */
-    suspend fun saveTimerStarted(durationSeconds: Long, startedAtMillis: Long) {
+    /** Persist that a timer started at [startedAtMillis] with [durationSeconds] and latched stop policy. */
+    suspend fun saveTimerStarted(
+        durationSeconds: Long,
+        startedAtMillis: Long,
+        commitmentMode: Boolean? = null,
+        requirePinToStop: Boolean? = null,
+    ) {
         dataStore.edit { prefs ->
             prefs[TimerPreferenceKeys.LAST_DURATION_SECONDS] = durationSeconds
             prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] = startedAtMillis
+            if (commitmentMode != null) {
+                prefs[TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE] = commitmentMode
+            } else {
+                prefs.remove(TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE)
+            }
+            if (requirePinToStop != null) {
+                prefs[TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP] =
+                    (commitmentMode != false) && requirePinToStop
+            } else {
+                prefs.remove(TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP)
+            }
         }
     }
 
@@ -151,6 +173,8 @@ class TimerPreferencesDataSource(
     suspend fun clearActiveTimer() {
         dataStore.edit { prefs ->
             prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] = 0L
+            prefs.remove(TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE)
+            prefs.remove(TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP)
         }
     }
 
@@ -162,6 +186,8 @@ class TimerPreferencesDataSource(
         dataStore.edit { prefs ->
             if (prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] == expectedStartedAtMillis) {
                 prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] = 0L
+                prefs.remove(TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE)
+                prefs.remove(TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP)
             }
         }
     }
