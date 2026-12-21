@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -122,8 +124,10 @@ class TimerRepositoryTest {
         )
         val rehydratedRepo = TimerRepository(mockDataSource)
 
-        val state = kotlinx.coroutines.withTimeout(2_000L) {
-            rehydratedRepo.timerState.first { it is TimerState.Running } as TimerState.Running
+        val state = withContext(Dispatchers.Default) {
+            withTimeout(2_000L) {
+                rehydratedRepo.timerState.first { it is TimerState.Running } as TimerState.Running
+            }
         }
         assertEquals(true, state.commitmentMode)
         assertEquals(true, state.requirePinToStop)
