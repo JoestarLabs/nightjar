@@ -379,4 +379,86 @@ class TimerViewModelTest {
                 getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false)
         })
     }
+
+    @Test
+    fun `startTimer refreshes cached fallback policy from each successful read`() = runTest {
+        val ctx = mock<Context>()
+        val dataSource = mock<TimerPreferencesDataSource>()
+        var currentPrefs = TimerPreferences(
+            commitmentMode = false,
+            requirePinToStop = false,
+            fromReadError = true,
+        )
+        whenever(dataSource.preferences).thenAnswer {
+            kotlinx.coroutines.flow.flowOf(currentPrefs)
+        }
+        val vm = TimerViewModel(ctx, TimerRepository(dataSource))
+        testDispatcher.scheduler.runCurrent()
+
+        // First startTimer() gets a healthy false/false read -> must refresh cache
+        currentPrefs = TimerPreferences(
+            commitmentMode = false,
+            requirePinToStop = false,
+            fromReadError = false,
+        )
+        vm.setSelectedSeconds(120L)
+        vm.startTimer()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Second startTimer() hits a read error -> must use refreshed false/false cache
+        currentPrefs = TimerPreferences(
+            commitmentMode = false,
+            requirePinToStop = false,
+            fromReadError = true,
+        )
+        vm.startTimer()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        org.mockito.kotlin.verify(
+            ctx,
+            org.mockito.kotlin.times(2),
+        ).startForegroundService(org.mockito.kotlin.argThat {
+            action == com.bl4ckswordsman.nightjar.service.LockTimerService.ACTION_START &&
+                !getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_COMMITMENT_MODE, true) &&
+                !getBooleanExtra(com.bl4ckswordsman.nightjar.service.LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, true)
+        })
+    }
+
+    @Test
+    fun `ViewModel resumes observing preferences after transient IOException`() = runTest {
+        val ctx = mock<Context>()
+        val shouldFail = java.util.concurrent.atomic.AtomicBoolean(true)
+        val recoveredFlow = MutableStateFlow(
+            androidx.datastore.preferences.core.preferencesOf(
+                com.bl4ckswordsman.nightjar.data.TimerPreferenceKeys.COMMITMENT_MODE to true,
+                com.bl4ckswordsman.nightjar.data.TimerPreferenceKeys.REQUIRE_PIN_TO_STOP to true,
+            )
+        )
+        val flakyDataStore = object : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+            override val data = kotlinx.coroutines.flow.flow {
+                if (shouldFail.get()) {
+                    throw java.io.IOException("transient read error")
+                }
+                recoveredFlow.collect { emit(it) }
+            }
+
+            override suspend fun updateData(
+                transform: suspend (t: androidx.datastore.preferences.core.Preferences) -> androidx.datastore.preferences.core.Preferences
+            ) = throw UnsupportedOperationException()
+        }
+        val dataSource = TimerPreferencesDataSource(flakyDataStore)
+        val vm = TimerViewModel(ctx, TimerRepository(dataSource))
+
+        testDispatcher.scheduler.runCurrent()
+        assertNull(vm.requirePinToStopPolicy.value)
+
+        // Storage recovers; advance past retry backoff so the ViewModel resubscribes and recovers
+        shouldFail.set(false)
+        testDispatcher.scheduler.advanceTimeBy(1_500L)
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(true, vm.requirePinToStopPolicy.value)
+        assertTrue(vm.commitmentMode.value)
+        assertTrue(vm.requirePinToStop.value)
+    }
 }

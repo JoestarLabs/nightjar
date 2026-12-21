@@ -159,6 +159,10 @@ class TimerViewModel @Inject constructor(
         if (duration <= 0) return
         viewModelScope.launch {
             val currentPrefs = repository.preferencesDataSource.preferences.first()
+            if (!currentPrefs.fromReadError) {
+                lastKnownCommitmentMode = currentPrefs.commitmentMode
+                lastKnownRequirePinToStop = currentPrefs.requirePinToStop
+            }
             val currentCommitment = if (currentPrefs.fromReadError) {
                 lastKnownCommitmentMode ?: true
             } else {

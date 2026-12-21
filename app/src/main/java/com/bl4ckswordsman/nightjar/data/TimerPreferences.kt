@@ -11,10 +11,11 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,6 +36,7 @@ object TimerPreferenceKeys {
     val SUNSET_ANIMATION = stringPreferencesKey("sunset_animation")
     val REQUIRE_PIN_TO_STOP = booleanPreferencesKey("require_pin_to_stop")
     val PINNED_APP_PROTECTION_ENABLED = booleanPreferencesKey("pinned_app_protection_enabled")
+    val ACTIVE_POLICY_STARTED_AT_MILLIS = longPreferencesKey("active_policy_started_at_millis")
     val ACTIVE_COMMITMENT_MODE = booleanPreferencesKey("active_commitment_mode")
     val ACTIVE_REQUIRE_PIN_TO_STOP = booleanPreferencesKey("active_require_pin_to_stop")
 }
@@ -88,14 +90,17 @@ class TimerPreferencesDataSource(
 
     val preferences: Flow<TimerPreferences> = dataStore.data
         .map { prefs -> mapPreferences(prefs, fromReadError = false) }
-        .catch { exception ->
+        .retryWhen { exception, attempt ->
             if (exception is IOException) {
                 runCatching {
                     Log.w(TAG, "Error reading DataStore preferences; falling back to defaults", exception)
                 }
                 emit(mapPreferences(emptyPreferences(), fromReadError = true))
+                val backoffMs = (attempt.coerceAtMost(4L) + 1L) * READ_RETRY_BASE_DELAY_MS
+                delay(backoffMs.coerceAtMost(READ_RETRY_MAX_DELAY_MS))
+                true
             } else {
-                throw exception
+                false
             }
         }
 
@@ -121,9 +126,12 @@ class TimerPreferencesDataSource(
             !sunsetEnabled -> SunsetAnimation.OFF
             else -> SunsetAnimation.FLUID_LIQUID
         }
+        val startedAtMillis = prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] ?: 0L
+        val policyMatchesActiveTimer = startedAtMillis > 0L &&
+            prefs[TimerPreferenceKeys.ACTIVE_POLICY_STARTED_AT_MILLIS] == startedAtMillis
         return TimerPreferences(
             lastDurationSeconds = prefs[TimerPreferenceKeys.LAST_DURATION_SECONDS] ?: 300L,
-            startedAtMillis = prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] ?: 0L,
+            startedAtMillis = startedAtMillis,
             commitmentMode = prefs[TimerPreferenceKeys.COMMITMENT_MODE] ?: false,
             customPresets = presetsList,
             sunsetModeEnabled = sunsetEnabled && animation != SunsetAnimation.OFF,
@@ -132,8 +140,16 @@ class TimerPreferencesDataSource(
             sunsetAnimation = animation,
             requirePinToStop = prefs[TimerPreferenceKeys.REQUIRE_PIN_TO_STOP] ?: false,
             pinnedAppProtectionEnabled = prefs[TimerPreferenceKeys.PINNED_APP_PROTECTION_ENABLED] ?: true,
-            activeCommitmentMode = prefs[TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE],
-            activeRequirePinToStop = prefs[TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP],
+            activeCommitmentMode = if (policyMatchesActiveTimer) {
+                prefs[TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE]
+            } else {
+                null
+            },
+            activeRequirePinToStop = if (policyMatchesActiveTimer) {
+                prefs[TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP]
+            } else {
+                null
+            },
             fromReadError = fromReadError,
         )
     }
@@ -155,6 +171,11 @@ class TimerPreferencesDataSource(
         dataStore.edit { prefs ->
             prefs[TimerPreferenceKeys.LAST_DURATION_SECONDS] = durationSeconds
             prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] = startedAtMillis
+            if (commitmentMode != null || requirePinToStop != null) {
+                prefs[TimerPreferenceKeys.ACTIVE_POLICY_STARTED_AT_MILLIS] = startedAtMillis
+            } else {
+                prefs.remove(TimerPreferenceKeys.ACTIVE_POLICY_STARTED_AT_MILLIS)
+            }
             if (commitmentMode != null) {
                 prefs[TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE] = commitmentMode
             } else {
@@ -173,6 +194,7 @@ class TimerPreferencesDataSource(
     suspend fun clearActiveTimer() {
         dataStore.edit { prefs ->
             prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] = 0L
+            prefs.remove(TimerPreferenceKeys.ACTIVE_POLICY_STARTED_AT_MILLIS)
             prefs.remove(TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE)
             prefs.remove(TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP)
         }
@@ -186,6 +208,7 @@ class TimerPreferencesDataSource(
         dataStore.edit { prefs ->
             if (prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] == expectedStartedAtMillis) {
                 prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] = 0L
+                prefs.remove(TimerPreferenceKeys.ACTIVE_POLICY_STARTED_AT_MILLIS)
                 prefs.remove(TimerPreferenceKeys.ACTIVE_COMMITMENT_MODE)
                 prefs.remove(TimerPreferenceKeys.ACTIVE_REQUIRE_PIN_TO_STOP)
             }
@@ -274,6 +297,8 @@ class TimerPreferencesDataSource(
 
     private companion object {
         const val TAG = "TimerPreferences"
+        const val READ_RETRY_BASE_DELAY_MS = 1_000L
+        const val READ_RETRY_MAX_DELAY_MS = 5_000L
         val DEFAULT_PRESETS_SECONDS = listOf(300L, 900L, 1800L, 3600L)
     }
 }
