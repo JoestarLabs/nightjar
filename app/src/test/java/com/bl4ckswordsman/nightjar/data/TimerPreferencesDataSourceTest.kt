@@ -248,4 +248,44 @@ class TimerPreferencesDataSourceTest {
         assertTrue(fallback.pinnedAppProtectionEnabled)
         assertFalse(fallback.requirePinToStop)
     }
+
+    @Test
+    fun testSaveAndClearActiveTimerStopPolicy() = runTest(testDispatcher) {
+        dataSource.saveTimerStarted(
+            durationSeconds = 900L,
+            startedAtMillis = 42_000L,
+            commitmentMode = true,
+            requirePinToStop = true,
+        )
+        var prefs = dataSource.preferences.first()
+        assertEquals(true, prefs.activeCommitmentMode)
+        assertEquals(true, prefs.activeRequirePinToStop)
+
+        // Mismatched timestamp must leave active policy untouched
+        dataSource.clearActiveTimerIfMatches(99_999L)
+        prefs = dataSource.preferences.first()
+        assertEquals(true, prefs.activeCommitmentMode)
+        assertEquals(true, prefs.activeRequirePinToStop)
+
+        // Matching timestamp clears both active policy keys
+        dataSource.clearActiveTimerIfMatches(42_000L)
+        prefs = dataSource.preferences.first()
+        assertNull(prefs.activeCommitmentMode)
+        assertNull(prefs.activeRequirePinToStop)
+
+        // clearActiveTimer also clears active policy keys
+        dataSource.saveTimerStarted(
+            durationSeconds = 600L,
+            startedAtMillis = 55_000L,
+            commitmentMode = true,
+            requirePinToStop = false,
+        )
+        assertEquals(true, dataSource.preferences.first().activeCommitmentMode)
+        assertEquals(false, dataSource.preferences.first().activeRequirePinToStop)
+
+        dataSource.clearActiveTimer()
+        prefs = dataSource.preferences.first()
+        assertNull(prefs.activeCommitmentMode)
+        assertNull(prefs.activeRequirePinToStop)
+    }
 }

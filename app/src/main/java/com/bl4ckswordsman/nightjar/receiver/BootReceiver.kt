@@ -73,8 +73,9 @@ class BootReceiver : BroadcastReceiver() {
         val prefs = preferencesDataSource.preferences.first()
         val startedAt = prefs.startedAtMillis
         val duration = prefs.lastDurationSeconds
-        val commitmentMode = prefs.commitmentMode
-        val requirePinToStop = commitmentMode && (prefs.fromReadError || prefs.requirePinToStop)
+        val commitmentMode = prefs.activeCommitmentMode ?: prefs.commitmentMode
+        val requirePinToStop = commitmentMode &&
+            (prefs.activeRequirePinToStop ?: (prefs.fromReadError || prefs.requirePinToStop))
 
         if (startedAt > 0L && duration > 0L) {
             val elapsedSeconds = (currentTimeMillis - startedAt) / 1_000

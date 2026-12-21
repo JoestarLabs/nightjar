@@ -254,7 +254,7 @@ class LockTimerService : Service() {
         activeStartedAtMillis = startedAt
         activeRunStopGate = runStopGate
 
-        persistTimerStart(durationSeconds, startedAt)
+        persistTimerStart(durationSeconds, startedAt, runCommitmentMode, runRequirePinToStop)
 
         timerRepository.updateState(
             TimerState.Running(
@@ -284,11 +284,21 @@ class LockTimerService : Service() {
         }
     }
 
-    /** Persists timer start parameters to DataStore for reboot recovery. */
-    private fun persistTimerStart(durationSeconds: Long, startedAt: Long) {
+    /** Persists timer start parameters and latched stop policy to DataStore for reboot recovery. */
+    private fun persistTimerStart(
+        durationSeconds: Long,
+        startedAt: Long,
+        commitmentMode: Boolean,
+        requirePinToStop: Boolean,
+    ) {
         // Persist so BootReceiver can resume if the device restarts
         serviceScope.launch {
-            timerRepository.preferencesDataSource.saveTimerStarted(durationSeconds, startedAt)
+            timerRepository.preferencesDataSource.saveTimerStarted(
+                durationSeconds = durationSeconds,
+                startedAtMillis = startedAt,
+                commitmentMode = commitmentMode,
+                requirePinToStop = requirePinToStop,
+            )
         }
     }
 
@@ -858,9 +868,9 @@ class LockTimerService : Service() {
         /**
          * Returns true when an incoming [ACTION_STOP] command should stop the active countdown or
          * clear an orphaned timer restored after process death. Rejects stops once expiry has
-         * started for a live run, enforces [commitmentMode] unless [force] is true for live runs,
-         * enforces [credentialVerified] when [commitmentMode], [requirePinToStop], and
-         * [deviceSecure] are all true, and rejects intents scoped to a different run.
+         * started for a live run, enforces commitment and credential rules for both live runs and
+         * restored orphaned runs (failing closed on unknown PIN policy for committed orphans), and
+         * rejects intents scoped to a different run.
          */
         internal fun shouldHandleStopCommand(
             countdownActive: Boolean,
@@ -883,6 +893,11 @@ class LockTimerService : Service() {
                     activeStartedAtMillis == expectedStartedAtMillis
             }
             if (activeRunId == 0L && repositoryState is TimerState.Running) {
+                val restoredCommitment = repositoryState.commitmentMode ?: false
+                val restoredRequirePin =
+                    restoredCommitment && (repositoryState.requirePinToStop != false)
+                if (restoredCommitment && !force) return false
+                if (restoredRequirePin && deviceSecure && !credentialVerified) return false
                 return expectedStartedAtMillis == NO_EXPECTED_STARTED_AT ||
                     repositoryState.startedAtMillis == expectedStartedAtMillis
             }

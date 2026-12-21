@@ -418,4 +418,95 @@ class LockTimerServiceIntentTest {
             )
         )
     }
+
+    @Test
+    fun `shouldHandleStopCommand enforces restored commitment and PIN policy on orphaned Running state`() {
+        val committedPinOrphan = TimerState.Running(
+            totalSeconds = 300L,
+            remainingSeconds = 200L,
+            startedAtMillis = 1_000L,
+            commitmentMode = true,
+            requirePinToStop = true,
+        )
+        val committedUnknownPinOrphan = TimerState.Running(
+            totalSeconds = 300L,
+            remainingSeconds = 200L,
+            startedAtMillis = 1_000L,
+            commitmentMode = true,
+            requirePinToStop = null,
+        )
+
+        // Unforced notification cancel must be rejected
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = false,
+                expectedStartedAtMillis = LockTimerService.NO_EXPECTED_STARTED_AT,
+                repositoryState = committedPinOrphan,
+                deviceSecure = true,
+                credentialVerified = false,
+            )
+        )
+
+        // Unverified forced stop on secure device must be rejected (explicit true and unknown null)
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = committedPinOrphan,
+                deviceSecure = true,
+                credentialVerified = false,
+            )
+        )
+        assertFalse(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = committedUnknownPinOrphan,
+                deviceSecure = true,
+                credentialVerified = false,
+            )
+        )
+
+        // Verified forced stop succeeds for matching timestamp
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = committedPinOrphan,
+                deviceSecure = true,
+                credentialVerified = true,
+            )
+        )
+
+        // Unsecured device fail-safe allows forced stop without credentialVerified
+        assertTrue(
+            LockTimerService.shouldHandleStopCommand(
+                countdownActive = false,
+                activeRunId = 0L,
+                activeStartedAtMillis = 0L,
+                commitmentMode = false,
+                force = true,
+                expectedStartedAtMillis = 1_000L,
+                repositoryState = committedPinOrphan,
+                deviceSecure = false,
+                credentialVerified = false,
+            )
+        )
+    }
 }
