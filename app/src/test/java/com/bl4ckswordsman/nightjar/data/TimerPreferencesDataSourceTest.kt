@@ -288,4 +288,59 @@ class TimerPreferencesDataSourceTest {
         assertNull(prefs.activeCommitmentMode)
         assertNull(prefs.activeRequirePinToStop)
     }
+
+    @Test
+    fun testStaleActivePolicyFromDifferentTimestampIsIgnored() = runTest(testDispatcher) {
+        dataSource.saveTimerStarted(
+            durationSeconds = 900L,
+            startedAtMillis = 10_000L,
+            commitmentMode = false,
+            requirePinToStop = false,
+        )
+        // Simulate a rollback/base write updating STARTED_AT_MILLIS without clearing active policy keys
+        dataStore.edit { prefs ->
+            prefs[TimerPreferenceKeys.STARTED_AT_MILLIS] = 20_000L
+        }
+
+        val prefs = dataSource.preferences.first()
+        assertEquals(20_000L, prefs.startedAtMillis)
+        assertNull(prefs.activeCommitmentMode)
+        assertNull(prefs.activeRequirePinToStop)
+    }
+
+    @Test
+    fun testPreferencesRetriesAndRecoversAfterTransientIOException() = runTest {
+        var attempts = 0
+        val flakyDataStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow {
+                attempts++
+                if (attempts == 1) {
+                    throw IOException("transient read failure")
+                }
+                emit(
+                    androidx.datastore.preferences.core.preferencesOf(
+                        TimerPreferenceKeys.REQUIRE_PIN_TO_STOP to true,
+                        TimerPreferenceKeys.COMMITMENT_MODE to true,
+                    )
+                )
+            }
+
+            override suspend fun updateData(
+                transform: suspend (t: Preferences) -> Preferences
+            ): Preferences = throw UnsupportedOperationException()
+        }
+        val flakySource = TimerPreferencesDataSource(flakyDataStore)
+
+        val emissions = mutableListOf<TimerPreferences>()
+        flakySource.preferences.collect { prefs ->
+            emissions += prefs
+        }
+
+        assertEquals(2, attempts)
+        assertEquals(2, emissions.size)
+        assertTrue(emissions[0].fromReadError)
+        assertFalse(emissions[1].fromReadError)
+        assertTrue(emissions[1].commitmentMode)
+        assertTrue(emissions[1].requirePinToStop)
+    }
 }
