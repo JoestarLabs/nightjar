@@ -53,7 +53,13 @@ class TimerRepository @Inject constructor(
                         TimerState.Running(
                             totalSeconds = duration,
                             remainingSeconds = remaining,
-                            startedAtMillis = startedAt
+                            startedAtMillis = startedAt,
+                            commitmentMode = if (prefs.fromReadError) null else prefs.commitmentMode,
+                            requirePinToStop = if (prefs.fromReadError) {
+                                null
+                            } else {
+                                prefs.commitmentMode && prefs.requirePinToStop
+                            },
                         )
                     )
                 } else {

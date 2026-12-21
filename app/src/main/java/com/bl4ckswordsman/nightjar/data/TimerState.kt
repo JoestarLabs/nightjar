@@ -19,11 +19,15 @@ sealed class TimerState {
      * @param totalSeconds     The full duration the user selected.
      * @param remainingSeconds Seconds still remaining.
      * @param startedAtMillis  Epoch-ms when the timer was started (for persistence across process death).
+     * @param commitmentMode   Commitment mode latched for this run, or `null` if unknown.
+     * @param requirePinToStop PIN-to-stop policy latched for this run, or `null` if unknown.
      */
     data class Running(
         val totalSeconds: Long,
         val remainingSeconds: Long,
         val startedAtMillis: Long,
+        val commitmentMode: Boolean? = null,
+        val requirePinToStop: Boolean? = null,
     ) : TimerState() {
         val progressFraction: Float
             get() = if (totalSeconds == 0L) 0f

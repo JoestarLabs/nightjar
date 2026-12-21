@@ -179,7 +179,8 @@ class TimerViewModel @Inject constructor(
         credentialVerified: Boolean = false,
     ) {
         val current = repository.currentState as? TimerState.Running ?: return
-        if (!force && _commitmentMode.value) return
+        val effectiveCommitment = current.commitmentMode ?: _commitmentMode.value
+        if (!force && effectiveCommitment) return
         val targetStartedAt = if (expectedStartedAtMillis != LockTimerService.NO_EXPECTED_STARTED_AT) {
             if (current.startedAtMillis != expectedStartedAtMillis) return
             expectedStartedAtMillis

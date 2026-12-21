@@ -109,6 +109,8 @@ fun HomeScreen(
     val runningSeconds = runningState?.remainingSeconds
     val runningTotalSeconds = runningState?.totalSeconds
     val runningStartedAt = runningState?.startedAtMillis
+    val effectiveCommitmentMode = runningState?.commitmentMode ?: commitmentMode
+    val effectiveRequirePinPolicy = runningState?.requirePinToStop ?: requirePinToStopPolicy
 
     // ── Permission dialog state ───────────────────────────────────────────────
     var showNotifDialog by rememberSaveable { mutableStateOf(false) }
@@ -272,7 +274,7 @@ fun HomeScreen(
                     onSecondsChanged = { viewModel.setSelectedSeconds(it) },
                     contentDesc = stringResource(R.string.cd_timer_dial),
                     isFinishing = isFinished,
-                    commitmentMode = commitmentMode,
+                    commitmentMode = effectiveCommitmentMode,
                     effectsQuality = effectsQuality,
                     exitHint = exitHint,
                     haptics = haptics,
@@ -312,7 +314,7 @@ fun HomeScreen(
                 LockButton(
                     isRunning = isRunning,
                     isFinishing = isFinished || isPinnedShield,
-                    isLocked = isRunning && commitmentMode,
+                    isLocked = isRunning && effectiveCommitmentMode,
                     enabled = !isPinnedShield && !isFinished,
                     onClick = {
                         if (isPinnedShield || isFinished) return@LockButton
@@ -358,7 +360,7 @@ fun HomeScreen(
     }
 
     if (showEmergencySheet) {
-        val requiresPinNow = (requirePinToStopPolicy != false) &&
+        val requiresPinNow = (effectiveRequirePinPolicy != false) &&
             deviceAuthenticator.isDeviceSecure(context)
         val authTitle = stringResource(R.string.auth_stop_timer_title)
         val authSubtitle = stringResource(R.string.auth_stop_timer_subtitle)
@@ -414,7 +416,9 @@ fun HomeScreen(
                             showEmergencySheet = false
                             return@EmergencyUnlockSlider
                         }
-                        val pinRequired = (viewModel.requirePinToStopPolicy.value != false) &&
+                        val liveRequirePinPolicy =
+                            liveRunning.requirePinToStop ?: viewModel.requirePinToStopPolicy.value
+                        val pinRequired = (liveRequirePinPolicy != false) &&
                             deviceAuthenticator.isDeviceSecure(context)
                         if (!pinRequired) {
                             exitHint = DialExit.EmergencyUnlock
