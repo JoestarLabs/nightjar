@@ -50,7 +50,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, intent ->
                 launchedIntent = intent
             }
@@ -79,7 +79,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, intent ->
                 launchedIntent = intent
             }
@@ -108,7 +108,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, _ ->
                 serviceStarted = true
             }
@@ -131,7 +131,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, _ ->
                 serviceStarted = true
             }
@@ -154,7 +154,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, _ ->
                 serviceStarted = true
             }
@@ -184,7 +184,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, _ -> serviceStarted = true }
         )
 
@@ -205,7 +205,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, _ -> throw SecurityException("Boot FGS blocked") }
         )
     }
@@ -226,7 +226,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, intent -> launchedIntent = intent }
         )
 
@@ -252,7 +252,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, intent -> launchedIntent = intent }
         )
 
@@ -278,7 +278,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, intent -> launchedIntent = intent }
         )
 
@@ -310,7 +310,7 @@ class BootReceiverTest {
         receiver.handleBoot(
             context = context,
             preferencesDataSource = mockDataSource,
-            currentTimeMillis = now,
+            nowMillis = { now },
             startService = { _, intent -> launchedIntent = intent }
         )
 
@@ -318,5 +318,40 @@ class BootReceiverTest {
         assertEquals(240L, intent.getLongExtra(LockTimerService.EXTRA_DURATION_SECONDS, -1L))
         assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_COMMITMENT_MODE, false))
         assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false))
+    }
+
+    @Test
+    fun `refreshes clock after retry delays and clears timer at five-second boundary`() = runTest {
+        val startedAt = 1_000_000L
+        val duration = 300L
+        // 7 seconds remain at entry, but 3 seconds pass while waiting for read retries -> 4s remain
+        var clockMs = startedAt + 293_000L
+        whenever(mockDataSource.preferences).thenReturn(
+            kotlinx.coroutines.flow.flow {
+                emit(TimerPreferences(fromReadError = true))
+                clockMs += 1_000L
+                emit(TimerPreferences(fromReadError = true))
+                clockMs += 2_000L
+                emit(
+                    TimerPreferences(
+                        lastDurationSeconds = duration,
+                        startedAtMillis = startedAt,
+                        commitmentMode = true,
+                        fromReadError = false,
+                    )
+                )
+            }
+        )
+
+        var serviceStarted = false
+        receiver.handleBoot(
+            context = context,
+            preferencesDataSource = mockDataSource,
+            nowMillis = { clockMs },
+            startService = { _, _ -> serviceStarted = true }
+        )
+
+        assertFalse("Timer with 4s left after retry delays must not restart", serviceStarted)
+        org.mockito.kotlin.verify(mockDataSource).clearActiveTimerIfMatches(startedAt)
     }
 }

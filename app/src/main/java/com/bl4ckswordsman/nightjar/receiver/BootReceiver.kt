@@ -65,7 +65,7 @@ class BootReceiver : BroadcastReceiver() {
     internal suspend fun handleBoot(
         context: Context,
         preferencesDataSource: TimerPreferencesDataSource,
-        currentTimeMillis: Long = System.currentTimeMillis(),
+        nowMillis: () -> Long = System::currentTimeMillis,
         startService: (Context, Intent) -> Unit = { ctx, startIntent ->
             ContextCompat.startForegroundService(ctx, startIntent)
         }
@@ -74,6 +74,7 @@ class BootReceiver : BroadcastReceiver() {
             Log.w(TAG, "Unable to read persisted timer preferences on boot after retries")
             return
         }
+        val currentTimeMillis = nowMillis()
         val startedAt = prefs.startedAtMillis
         val duration = prefs.lastDurationSeconds
         val commitmentMode = prefs.activeCommitmentMode ?: prefs.commitmentMode
