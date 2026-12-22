@@ -7,7 +7,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.IOException
 import javax.inject.Inject
@@ -41,7 +40,7 @@ class TimerRepository @Inject constructor(
         // foreground service is still running). Without this, the StatusChip shows
         // "Ready" for up to one full second while waiting for the service's next tick.
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-            val prefs = preferencesDataSource.preferences.first()
+            val prefs = preferencesDataSource.preferences.firstHealthyOrNull() ?: return@launch
             val startedAt = prefs.startedAtMillis
             val duration = prefs.lastDurationSeconds
             if (startedAt > 0L && duration > 0L) {

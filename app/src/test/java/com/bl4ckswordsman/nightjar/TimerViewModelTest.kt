@@ -461,4 +461,29 @@ class TimerViewModelTest {
         assertTrue(vm.commitmentMode.value)
         assertTrue(vm.requirePinToStop.value)
     }
+
+    @Test
+    fun `read error fallback retries preserve user-edited selectedSeconds while Idle`() = runTest {
+        val ctx = mock<Context>()
+        val dataSource = mock<TimerPreferencesDataSource>()
+        val prefsFlow = kotlinx.coroutines.flow.MutableSharedFlow<TimerPreferences>(replay = 0)
+        whenever(dataSource.preferences).thenReturn(prefsFlow)
+        val vm = TimerViewModel(ctx, TimerRepository(dataSource))
+        testDispatcher.scheduler.runCurrent()
+
+        // Initial read error emits default 300s
+        prefsFlow.emit(TimerPreferences(lastDurationSeconds = 300L, fromReadError = true))
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(300L, vm.selectedSeconds)
+
+        // User selects 900s while Idle
+        vm.setSelectedSeconds(900L)
+        assertEquals(900L, vm.selectedSeconds)
+
+        // Repeated read error retry must NOT reset selectedSeconds back to 300s
+        prefsFlow.emit(TimerPreferences(lastDurationSeconds = 300L, fromReadError = true))
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(900L, vm.selectedSeconds)
+        assertNull(vm.requirePinToStopPolicy.value)
+    }
 }

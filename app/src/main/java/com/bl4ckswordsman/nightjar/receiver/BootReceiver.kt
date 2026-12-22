@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.bl4ckswordsman.nightjar.data.TimerPreferencesDataSource
+import com.bl4ckswordsman.nightjar.data.firstHealthyOrNull
 import com.bl4ckswordsman.nightjar.service.LockTimerService
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -14,7 +15,6 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -70,7 +70,10 @@ class BootReceiver : BroadcastReceiver() {
             ContextCompat.startForegroundService(ctx, startIntent)
         }
     ) {
-        val prefs = preferencesDataSource.preferences.first()
+        val prefs = preferencesDataSource.preferences.firstHealthyOrNull() ?: run {
+            Log.w(TAG, "Unable to read persisted timer preferences on boot after retries")
+            return
+        }
         val startedAt = prefs.startedAtMillis
         val duration = prefs.lastDurationSeconds
         val commitmentMode = prefs.activeCommitmentMode ?: prefs.commitmentMode

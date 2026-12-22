@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.takeWhile
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -301,4 +302,28 @@ class TimerPreferencesDataSource(
         const val READ_RETRY_MAX_DELAY_MS = 5_000L
         val DEFAULT_PRESETS_SECONDS = listOf(300L, 900L, 1800L, 3600L)
     }
+}
+
+internal const val RESTORE_MAX_ERROR_EMISSIONS = 3
+
+/**
+ * Collects until the first non-error [TimerPreferences] emission is received, allowing up to
+ * [maxErrorEmissions] error fallbacks so one-shot restore callers wait through transient
+ * DataStore read retries without hanging forever on persistent storage corruption.
+ */
+internal suspend fun Flow<TimerPreferences>.firstHealthyOrNull(
+    maxErrorEmissions: Int = RESTORE_MAX_ERROR_EMISSIONS,
+): TimerPreferences? {
+    var errors = 0
+    var healthy: TimerPreferences? = null
+    takeWhile { prefs ->
+        if (!prefs.fromReadError) {
+            healthy = prefs
+            false
+        } else {
+            errors++
+            errors < maxErrorEmissions
+        }
+    }.collect {}
+    return healthy
 }
