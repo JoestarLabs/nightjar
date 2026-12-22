@@ -343,4 +343,26 @@ class TimerPreferencesDataSourceTest {
         assertTrue(emissions[1].commitmentMode)
         assertTrue(emissions[1].requirePinToStop)
     }
+
+    @Test
+    fun testFirstHealthyOrNullRetriesTransientErrorAndStopsAfterLimit() = runTest {
+        val recoveringFlow = kotlinx.coroutines.flow.flowOf(
+            TimerPreferences(fromReadError = true),
+            TimerPreferences(lastDurationSeconds = 600L, startedAtMillis = 12_345L, fromReadError = false),
+        )
+        val recovered = recoveringFlow.firstHealthyOrNull(maxErrorEmissions = 3)
+        assertEquals(12_345L, recovered?.startedAtMillis)
+        assertEquals(600L, recovered?.lastDurationSeconds)
+
+        var emittedErrors = 0
+        val alwaysFailingFlow = flow {
+            while (true) {
+                emittedErrors++
+                emit(TimerPreferences(fromReadError = true))
+            }
+        }
+        val result = alwaysFailingFlow.firstHealthyOrNull(maxErrorEmissions = 3)
+        assertNull(result)
+        assertEquals(3, emittedErrors)
+    }
 }

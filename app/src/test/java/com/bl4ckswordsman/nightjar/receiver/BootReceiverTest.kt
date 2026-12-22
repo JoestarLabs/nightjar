@@ -286,4 +286,37 @@ class BootReceiverTest {
         assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_COMMITMENT_MODE, false))
         assertFalse(intent.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, true))
     }
+
+    @Test
+    fun `retries past transient read error before resuming persisted timer`() = runTest {
+        val now = 1_000_000L
+        val healthy = TimerPreferences(
+            lastDurationSeconds = 300L,
+            startedAtMillis = now - 60_000L,
+            commitmentMode = false,
+            requirePinToStop = false,
+            activeCommitmentMode = true,
+            activeRequirePinToStop = true,
+            fromReadError = false,
+        )
+        whenever(mockDataSource.preferences).thenReturn(
+            kotlinx.coroutines.flow.flowOf(
+                TimerPreferences(fromReadError = true),
+                healthy,
+            )
+        )
+
+        var launchedIntent: Intent? = null
+        receiver.handleBoot(
+            context = context,
+            preferencesDataSource = mockDataSource,
+            currentTimeMillis = now,
+            startService = { _, intent -> launchedIntent = intent }
+        )
+
+        val intent = checkNotNull(launchedIntent)
+        assertEquals(240L, intent.getLongExtra(LockTimerService.EXTRA_DURATION_SECONDS, -1L))
+        assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_COMMITMENT_MODE, false))
+        assertTrue(intent.getBooleanExtra(LockTimerService.EXTRA_REQUIRE_PIN_TO_STOP, false))
+    }
 }

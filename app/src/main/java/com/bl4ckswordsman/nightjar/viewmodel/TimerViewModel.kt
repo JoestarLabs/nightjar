@@ -226,16 +226,16 @@ class TimerViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             repository.preferencesDataSource.preferences.collect { prefs ->
-                if (!prefs.fromReadError) {
-                    lastKnownCommitmentMode = prefs.commitmentMode
-                    lastKnownRequirePinToStop = prefs.requirePinToStop
+                if (prefs.fromReadError) {
+                    _commitmentMode.value = lastKnownCommitmentMode ?: prefs.commitmentMode
+                    _requirePinToStop.value = lastKnownRequirePinToStop ?: prefs.requirePinToStop
+                    _requirePinToStopPolicy.value = null
+                    return@collect
                 }
-                // Restore commitment mode from DataStore (preserving last known value across transient read errors)
-                _commitmentMode.value = if (prefs.fromReadError) {
-                    lastKnownCommitmentMode ?: prefs.commitmentMode
-                } else {
-                    prefs.commitmentMode
-                }
+                lastKnownCommitmentMode = prefs.commitmentMode
+                lastKnownRequirePinToStop = prefs.requirePinToStop
+                // Restore commitment mode from DataStore
+                _commitmentMode.value = prefs.commitmentMode
                 // Restore custom presets
                 _presets.value = prefs.customPresets
                 // Restore sunset settings
@@ -244,13 +244,8 @@ class TimerViewModel @Inject constructor(
                 _sunsetDurationSeconds.value = prefs.sunsetDurationSeconds
                 _sunsetAudioEnabled.value = prefs.sunsetAudioEnabled
                 // Restore kid-proofing settings
-                _requirePinToStop.value = if (prefs.fromReadError) {
-                    lastKnownRequirePinToStop ?: prefs.requirePinToStop
-                } else {
-                    prefs.requirePinToStop
-                }
-                _requirePinToStopPolicy.value =
-                    if (prefs.fromReadError) null else prefs.requirePinToStop
+                _requirePinToStop.value = prefs.requirePinToStop
+                _requirePinToStopPolicy.value = prefs.requirePinToStop
                 _pinnedAppProtectionEnabled.value = prefs.pinnedAppProtectionEnabled
                 // Only update selected seconds if timer is not running
                 if (repository.currentState is TimerState.Idle) {
