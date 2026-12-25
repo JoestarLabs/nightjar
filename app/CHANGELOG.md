@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.1.0](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.9...nightjar-v0.1.0) (2026-12-25)
+
+
+### Features
+
+* **data:** add kid-proofing preferences and PinnedShield timer state ([4f1477d](https://github.com/JoestarLabs/nightjar/commit/4f1477d8727aa5c7ebfa74888d6e379f7f28722a))
+* **pinning:** add pinned-app overlay shield and optional Shizuku auto-unpin ([ef5e6b1](https://github.com/JoestarLabs/nightjar/commit/ef5e6b1d40c7aba29611b5b4b102935d2c9d305a))
+* **security:** add device-credential-only authenticator for commitment mode ([e2eb6cb](https://github.com/JoestarLabs/nightjar/commit/e2eb6cbf5fc758af3f59532173eb857e4b1ccc28))
+* **ui:** wire PIN-gated emergency unlock, pinned-app settings, and diagnostics ([804ef78](https://github.com/JoestarLabs/nightjar/commit/804ef787403a822e4c2f6a7ca3b0439dab9a0fea))
+
+
+### Bug Fixes
+
+* **audio:** capture chime generation before audio-profile checks ([fd02942](https://github.com/JoestarLabs/nightjar/commit/fd02942e69eb104b1ec67597eff3ec935ec534a4))
+* **audio:** play sunset chime via generation-guarded MediaPlayer without VIBRATE permission ([8558e33](https://github.com/JoestarLabs/nightjar/commit/8558e33c25ac06de8b113bba4ae51378df607bec))
+* **audio:** resolve actual ringtone URI and release ringtone on timer lifecycle cleanup ([dc0b789](https://github.com/JoestarLabs/nightjar/commit/dc0b789df6d073e13b30799898aae279cca5c255))
+* **boot:** sample clock after preference restore retries ([179316d](https://github.com/JoestarLabs/nightjar/commit/179316de40d1dfb24e33e87d4e6c35fce47eb403))
+* **data:** bind persisted active policy to start timestamp and retry preference reads after I/O errors ([3339ca4](https://github.com/JoestarLabs/nightjar/commit/3339ca46f31898dcc89ca7af623a2689f7abfd08))
+* **data:** retry one-shot restore reads and preserve idle state across read-error retries ([1a03dc8](https://github.com/JoestarLabs/nightjar/commit/1a03dc897cf06692f6bbf5b5f0ed55c10549d522))
+* **notification:** align chronometer ceiling offset and smooth short-timer progress updates ([59ef6a9](https://github.com/JoestarLabs/nightjar/commit/59ef6a9d8f8126ebb3d9e49dde8979ef01cc8c65))
+* **pinning:** fail closed when pinned-app preference read fails on expiry ([ecb1810](https://github.com/JoestarLabs/nightjar/commit/ecb1810a5a79b64e1185611afac98e1f7185be8c))
+* **pinning:** guard lock on Main and detect successor pins after auto-unpin ([3e75a51](https://github.com/JoestarLabs/nightjar/commit/3e75a51f516488b1a1a8561e90dc2ef0052996cf))
+* **pinning:** harden expiry job lifecycle, shield attachment, and lock-failure recovery ([c68311e](https://github.com/JoestarLabs/nightjar/commit/c68311eede856017a934e771451c1be9a495c3e1))
+* **pinning:** keep unpin watcher active if device is re-pinned during settle window ([e832e09](https://github.com/JoestarLabs/nightjar/commit/e832e098faf2c3564e097aa4bb1e95e3b7bbd31b))
+* **pinning:** propagate cancellation, retain shield on lock/attach failures, and retry on wake ([56c353a](https://github.com/JoestarLabs/nightjar/commit/56c353aea65367eb51f17b5fe3e3e420d3869bbf))
+* **pinning:** serialize watcher launch on main and preserve lock-failure alert on shield recovery ([1605497](https://github.com/JoestarLabs/nightjar/commit/160549716f59a23b6c3a0ea1f1ec083613c5cb75))
+* **pinning:** use dedicated notification IDs for lock-failed and shield-unavailable alerts ([4e067d2](https://github.com/JoestarLabs/nightjar/commit/4e067d2dfb87d8934e374a7529bd9d5928dff285))
+* **security:** fail closed on timer start read error and use real-time timeout in rehydration test ([7905f27](https://github.com/JoestarLabs/nightjar/commit/7905f2764f98117abc8734ba677b9d6127844901))
+* **security:** fail closed on unresolved PIN policy and preserve shield on expiry read error ([6b9f896](https://github.com/JoestarLabs/nightjar/commit/6b9f896765e001b15add54b88f9f92dc3cd3aa75))
+* **security:** persist active run stop policy and enforce it on restored orphan stops ([014a1bb](https://github.com/JoestarLabs/nightjar/commit/014a1bbcfb2b82e9c8d379ac012e9329b1bc2164))
+* **security:** publish latched run commitment and PIN policy on TimerState.Running ([43bacf8](https://github.com/JoestarLabs/nightjar/commit/43bacf8d34d6b5f26ee9c93cdeb61ad7d4474995))
+* **service:** scope ACTION_STOP to active running countdown and reject post-expiry stops ([b0db666](https://github.com/JoestarLabs/nightjar/commit/b0db6668438205ef4ca2ee094381e7a97781e528))
+* **service:** use atomic stop gate, serialize Running ticks, and allow stopping restored timers ([3dd86ad](https://github.com/JoestarLabs/nightjar/commit/3dd86ade05f9b4797e93fdd4359f10882b47acb6))
+* **shizuku:** disable UserService debuggable flag and increase cold-start bind timeout ([b53e4bd](https://github.com/JoestarLabs/nightjar/commit/b53e4bd0f977ab85975e2b22f3a6d59e5a78f8a3))
+* **ui:** disable LockButton during PinnedShield, require overlay fallback, and clarify strings ([a52da65](https://github.com/JoestarLabs/nightjar/commit/a52da659fb3b2d4580e30e00951749455f0c57f3))
+* **ui:** reject stale credential callbacks after timer expiry or replacement ([e2c510d](https://github.com/JoestarLabs/nightjar/commit/e2c510dc9b8906b321f2452cde6fbc1b15767259))
+
 ## [0.0.9](https://github.com/JoestarLabs/nightjar/compare/nightjar-v0.0.8...nightjar-v0.0.9) (2026-12-08)
 
 
