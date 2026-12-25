@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -94,52 +93,53 @@ fun AuroraOverlay(
         var emaFrameMs = 16.6f
         var overrunSec = 0f
 
-        while (true) {
-            withFrameNanos { frameNanos ->
-                val rawDtSec = if (lastNanos == 0L) {
-                    1f / 60f
-                } else {
-                    ((frameNanos - lastNanos) / 1_000_000_000f).coerceAtLeast(0.001f)
-                }
-                lastNanos = frameNanos
+        runOverlayFrameLoop { frameNanos, isFallback ->
+            val rawDtSec = if (lastNanos == 0L) {
+                1f / 60f
+            } else {
+                ((frameNanos - lastNanos) / 1_000_000_000f).coerceAtLeast(0.001f)
+            }
+            lastNanos = frameNanos
 
-                val progress = countdown.progress.floatValue
-                if (progress + 0.1f < lastProgress) {
-                    // Preview loop restarted from 1 -> 0
-                    dynamics.reset()
-                }
-                lastProgress = progress
+            val progress = countdown.progress.floatValue
+            if (progress + 0.1f < lastProgress) {
+                // Preview loop restarted from 1 -> 0
+                dynamics.reset()
+            }
+            lastProgress = progress
 
-                dynamics.step(
-                    dtSec = rawDtSec,
-                    progress = progress,
-                    rawAx = rawAccelX(),
-                    rawAy = rawAccelY(),
-                    gravityAngleRad = gravityAngleRad(),
-                    linAx = linearAccelX(),
-                    linAy = linearAccelY(),
-                )
+            dynamics.step(
+                dtSec = rawDtSec,
+                progress = progress,
+                rawAx = rawAccelX(),
+                rawAy = rawAccelY(),
+                gravityAngleRad = gravityAngleRad(),
+                linAx = linearAccelX(),
+                linAy = linearAccelY(),
+            )
 
-                if (isFull) {
-                    val dtMs = rawDtSec * 1000f
-                    emaFrameMs = emaFrameMs * 0.9f + dtMs * 0.1f
-                    if (emaFrameMs > AuroraTuning.WATCHDOG_FRAME_MS) {
-                        overrunSec += rawDtSec
-                        if (overrunSec >= AuroraTuning.WATCHDOG_SUSTAINED_SEC) {
-                            effectsController.reportFrameBudgetExceeded()
-                        }
-                    } else {
-                        overrunSec = 0f
+            if (isFull && !isFallback) {
+                val dtMs = rawDtSec * 1000f
+                emaFrameMs = emaFrameMs * 0.9f + dtMs * 0.1f
+                if (emaFrameMs > AuroraTuning.WATCHDOG_FRAME_MS) {
+                    overrunSec += rawDtSec
+                    if (overrunSec >= AuroraTuning.WATCHDOG_SUSTAINED_SEC) {
+                        effectsController.reportFrameBudgetExceeded()
                     }
+                } else {
+                    overrunSec = 0f
+                }
+                frameTick.longValue++
+            } else if (isFull) {
+                frameTick.longValue++
+            } else {
+                // REDUCED tier: cap redraws to ~60 fps on high-refresh displays
+                if (lastDrawNanos == 0L || frameNanos - lastDrawNanos >= AuroraTuning.REDUCED_FRAME_INTERVAL_NS) {
+                    lastDrawNanos = frameNanos
                     frameTick.longValue++
-                } else {
-                    // REDUCED tier: cap redraws to ~60 fps on high-refresh displays
-                    if (lastDrawNanos == 0L || frameNanos - lastDrawNanos >= AuroraTuning.REDUCED_FRAME_INTERVAL_NS) {
-                        lastDrawNanos = frameNanos
-                        frameTick.longValue++
-                    }
                 }
             }
+            true
         }
     }
 
