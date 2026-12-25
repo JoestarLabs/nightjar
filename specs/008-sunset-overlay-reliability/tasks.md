@@ -11,3 +11,4 @@
 - [x] T007 Create `app/src/test/java/com/bl4ckswordsman/nightjar/service/ComposeOverlayManagerTest.kt`
 - [x] T008 Extend `app/src/test/java/com/bl4ckswordsman/nightjar/ui/components/SunsetOverlayCommonTest.kt`
 - [x] T009 Run `./gradlew lint` and `./gradlew test` and verify both pass
+- [ ] T010 Manually verify on a One UI 9.0 / Android 17 device using the 4-case test matrix and record diagnostic evidence from logcat tag `NightjarOverlay` (and `dumpsys` output if still frozen)

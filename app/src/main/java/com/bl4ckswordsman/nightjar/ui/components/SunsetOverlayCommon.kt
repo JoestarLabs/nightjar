@@ -1,5 +1,6 @@
 package com.bl4ckswordsman.nightjar.ui.components
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -104,17 +105,36 @@ internal fun computeCountdownSnapshot(
 }
 
 /**
- * Returns true when no VSync frame has arrived for at least [stallThresholdMs].
+ * Applies the latest service-reported remaining-seconds limit to [snapshot] so wall-clock
+ * adjustments cannot make the countdown move backward or disagree with `LockTimerService`.
+ */
+internal fun applyServiceCountdownLimit(
+    snapshot: SunsetCountdownSnapshot,
+    serviceRemainingLimit: Long,
+    totalSeconds: Long,
+): SunsetCountdownSnapshot {
+    if (serviceRemainingLimit == Long.MAX_VALUE || totalSeconds <= 0L) return snapshot
+    val clampedRemaining = serviceRemainingLimit.coerceAtLeast(0L)
+    val floorProgress = computeFallbackOverlayProgress(clampedRemaining, totalSeconds)
+    return snapshot.copy(
+        progress = maxOf(snapshot.progress, floorProgress),
+        displayRemaining = minOf(snapshot.displayRemaining, clampedRemaining),
+    )
+}
+
+/**
+ * Returns true when no VSync frame has arrived for at least [stallThresholdMs]
+ * on a monotonic clock.
  */
 internal fun shouldUseFallbackFrame(
     nowMs: Long,
-    lastVsyncWallMs: Long,
+    lastVsyncMs: Long,
     stallThresholdMs: Long = OVERLAY_VSYNC_STALL_THRESHOLD_MS,
-): Boolean = (nowMs - lastVsyncWallMs) >= stallThresholdMs
+): Boolean = (nowMs - lastVsyncMs) >= stallThresholdMs
 
 /**
  * Drives overlay frames from Compose's VSync clock (`withFrameNanos`) while running a sibling
- * watchdog that switches to wall-clock fallback ticks (~30 fps) if VSync stalls for at least
+ * watchdog that switches to monotonic-clock fallback ticks (~30 fps) if VSync stalls for at least
  * [stallThresholdMs]. Automatically hands control back to VSync if frames resume.
  *
  * Returning `false` from [onFrame] stops both sibling coroutines cleanly without cancelling the caller.
@@ -122,11 +142,11 @@ internal fun shouldUseFallbackFrame(
 internal suspend fun runOverlayFrameLoop(
     stallThresholdMs: Long = OVERLAY_VSYNC_STALL_THRESHOLD_MS,
     fallbackIntervalMs: Long = OVERLAY_FALLBACK_FRAME_INTERVAL_MS,
-    wallClockMs: () -> Long = { System.currentTimeMillis() },
+    monotonicClockMs: () -> Long = { SystemClock.elapsedRealtime() },
     nanoClock: () -> Long = { System.nanoTime() },
     onFrame: (frameNanos: Long, isFallback: Boolean) -> Boolean,
 ) = coroutineScope {
-    var lastVsyncWallMs = wallClockMs()
+    var lastVsyncMs = monotonicClockMs()
     var active = true
     var vsyncJob: Job? = null
     var watchdogJob: Job? = null
@@ -134,7 +154,7 @@ internal suspend fun runOverlayFrameLoop(
     vsyncJob = launch {
         while (active && isActive) {
             withFrameNanos { frameNanos ->
-                lastVsyncWallMs = wallClockMs()
+                lastVsyncMs = monotonicClockMs()
                 if (active) {
                     active = onFrame(frameNanos, false)
                     if (!active) {
@@ -151,7 +171,7 @@ internal suspend fun runOverlayFrameLoop(
         while (active && isActive) {
             delay(if (inFallback) fallbackIntervalMs else stallThresholdMs)
             if (!active) break
-            if (shouldUseFallbackFrame(wallClockMs(), lastVsyncWallMs, stallThresholdMs)) {
+            if (shouldUseFallbackFrame(monotonicClockMs(), lastVsyncMs, stallThresholdMs)) {
                 inFallback = true
                 active = onFrame(nanoClock(), true)
                 if (!active) {
@@ -167,8 +187,8 @@ internal suspend fun runOverlayFrameLoop(
 
 /**
  * Tracks wall-clock progress and remaining seconds at vsync rate when [startedAtMillis] is provided,
- * recovers via wall-clock fallback ticks if VSync stalls, and keeps [remainingSeconds] updates from
- * `LockTimerService` as a monotonic floor.
+ * recovers via monotonic-clock fallback ticks if VSync stalls, and keeps [remainingSeconds] updates
+ * from `LockTimerService` as a monotonic bound across every frame until [startedAtMillis] changes.
  */
 @Composable
 internal fun rememberSunsetCountdownState(
@@ -178,6 +198,10 @@ internal fun rememberSunsetCountdownState(
 ): SunsetCountdownState {
     val fallbackAnchorMs = remember { System.currentTimeMillis() }
     val anchorMs = startedAtMillis ?: fallbackAnchorMs
+
+    val serviceRemainingLimit = remember(startedAtMillis, totalSeconds) {
+        mutableLongStateOf(Long.MAX_VALUE)
+    }
 
     val continuousProgress = remember {
         mutableFloatStateOf(
@@ -199,22 +223,28 @@ internal fun rememberSunsetCountdownState(
             continuousProgress.floatValue = computeFallbackOverlayProgress(remainingSeconds, totalSeconds)
             displayRemaining.longValue = clampedRemaining
             elapsedSeconds.floatValue = computeRelativeElapsedSeconds(System.currentTimeMillis(), anchorMs)
-        } else if (clampedRemaining < displayRemaining.longValue) {
-            val snapshot = computeCountdownSnapshot(System.currentTimeMillis(), startedAtMillis, totalSeconds)
-            val floorProgress = computeFallbackOverlayProgress(clampedRemaining, totalSeconds)
-            elapsedSeconds.floatValue = snapshot.elapsedSeconds
-            continuousProgress.floatValue = maxOf(snapshot.progress, floorProgress)
-            displayRemaining.longValue = minOf(snapshot.displayRemaining, clampedRemaining)
+        } else {
+            val updatedLimit = minOf(serviceRemainingLimit.longValue, clampedRemaining)
+            serviceRemainingLimit.longValue = updatedLimit
+            val bounded = applyServiceCountdownLimit(
+                snapshot = computeCountdownSnapshot(System.currentTimeMillis(), startedAtMillis, totalSeconds),
+                serviceRemainingLimit = updatedLimit,
+                totalSeconds = totalSeconds,
+            )
+            elapsedSeconds.floatValue = bounded.elapsedSeconds
+            continuousProgress.floatValue = maxOf(continuousProgress.floatValue, bounded.progress)
+            displayRemaining.longValue = minOf(displayRemaining.longValue, bounded.displayRemaining)
         }
     }
 
     LaunchedEffect(startedAtMillis, totalSeconds) {
         var vsyncFrames = 0
         var fallbackFrames = 0
-        var lastHeartbeatMs = System.currentTimeMillis()
+        var lastHeartbeatMs = SystemClock.elapsedRealtime()
 
-        fun recordDebugHeartbeat(nowMs: Long, isFallback: Boolean) {
+        fun recordDebugHeartbeat(isFallback: Boolean) {
             if (!BuildConfig.DEBUG) return
+            val nowMs = SystemClock.elapsedRealtime()
             if (isFallback) fallbackFrames++ else vsyncFrames++
             if (nowMs - lastHeartbeatMs >= 1_000L) {
                 Log.d(
@@ -233,18 +263,22 @@ internal fun rememberSunsetCountdownState(
             runOverlayFrameLoop { _, isFallback ->
                 val now = System.currentTimeMillis()
                 elapsedSeconds.floatValue = computeRelativeElapsedSeconds(now, fallbackAnchorMs)
-                recordDebugHeartbeat(now, isFallback)
+                recordDebugHeartbeat(isFallback)
                 true
             }
         } else {
             runOverlayFrameLoop { _, isFallback ->
                 val now = System.currentTimeMillis()
-                val snapshot = computeCountdownSnapshot(now, startedAtMillis, totalSeconds)
-                elapsedSeconds.floatValue = snapshot.elapsedSeconds
-                continuousProgress.floatValue = snapshot.progress
-                displayRemaining.longValue = snapshot.displayRemaining
-                recordDebugHeartbeat(now, isFallback)
-                snapshot.progress < 1f
+                val bounded = applyServiceCountdownLimit(
+                    snapshot = computeCountdownSnapshot(now, startedAtMillis, totalSeconds),
+                    serviceRemainingLimit = serviceRemainingLimit.longValue,
+                    totalSeconds = totalSeconds,
+                )
+                elapsedSeconds.floatValue = bounded.elapsedSeconds
+                continuousProgress.floatValue = bounded.progress
+                displayRemaining.longValue = bounded.displayRemaining
+                recordDebugHeartbeat(isFallback)
+                bounded.progress < 1f
             }
         }
     }

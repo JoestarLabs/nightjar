@@ -66,10 +66,42 @@ class SunsetOverlayCommonTest {
     }
 
     @Test
+    fun `applyServiceCountdownLimit preserves tighter service bound across frames`() {
+        val wallSnapshot = SunsetCountdownSnapshot(
+            progress = 0.50f,
+            displayRemaining = 10L,
+            elapsedSeconds = 10f,
+        )
+
+        // Unset limit leaves snapshot unchanged
+        assertEquals(
+            wallSnapshot,
+            applyServiceCountdownLimit(wallSnapshot, serviceRemainingLimit = Long.MAX_VALUE, totalSeconds = 20L)
+        )
+
+        // Tighter service limit (e.g., after backward wall-clock jump) bounds both remaining and progress
+        val bounded = applyServiceCountdownLimit(wallSnapshot, serviceRemainingLimit = 9L, totalSeconds = 20L)
+        assertEquals(9L, bounded.displayRemaining)
+        assertEquals(0.55f, bounded.progress, 0.0001f)
+        assertEquals(10f, bounded.elapsedSeconds, 0.0001f)
+
+        // Looser service limit never rolls back wall-clock progress
+        val wallAhead = applyServiceCountdownLimit(wallSnapshot, serviceRemainingLimit = 12L, totalSeconds = 20L)
+        assertEquals(10L, wallAhead.displayRemaining)
+        assertEquals(0.50f, wallAhead.progress, 0.0001f)
+
+        // Zero total returns snapshot unchanged
+        assertEquals(
+            wallSnapshot,
+            applyServiceCountdownLimit(wallSnapshot, serviceRemainingLimit = 5L, totalSeconds = 0L)
+        )
+    }
+
+    @Test
     fun `shouldUseFallbackFrame respects stall threshold`() {
-        assertFalse(shouldUseFallbackFrame(nowMs = 1_249L, lastVsyncWallMs = 1_000L, stallThresholdMs = 250L))
-        assertTrue(shouldUseFallbackFrame(nowMs = 1_250L, lastVsyncWallMs = 1_000L, stallThresholdMs = 250L))
-        assertTrue(shouldUseFallbackFrame(nowMs = 2_000L, lastVsyncWallMs = 1_000L, stallThresholdMs = 250L))
+        assertFalse(shouldUseFallbackFrame(nowMs = 1_249L, lastVsyncMs = 1_000L, stallThresholdMs = 250L))
+        assertTrue(shouldUseFallbackFrame(nowMs = 1_250L, lastVsyncMs = 1_000L, stallThresholdMs = 250L))
+        assertTrue(shouldUseFallbackFrame(nowMs = 2_000L, lastVsyncMs = 1_000L, stallThresholdMs = 250L))
     }
 
     @Test
@@ -87,7 +119,7 @@ class SunsetOverlayCommonTest {
             runOverlayFrameLoop(
                 stallThresholdMs = 250L,
                 fallbackIntervalMs = 33L,
-                wallClockMs = { testScheduler.currentTime },
+                monotonicClockMs = { testScheduler.currentTime },
                 nanoClock = { testScheduler.currentTime * 1_000_000L },
             ) { _, isFallback ->
                 if (isFallback) fallbackCount++ else vsyncCount++
@@ -108,16 +140,18 @@ class SunsetOverlayCommonTest {
         }
 
         val fallbackTimestamps = mutableListOf<Long>()
+        val fallbackFrameNanos = mutableListOf<Long>()
         var vsyncCount = 0
         withContext(stalledClock) {
             runOverlayFrameLoop(
                 stallThresholdMs = 250L,
                 fallbackIntervalMs = 33L,
-                wallClockMs = { testScheduler.currentTime },
+                monotonicClockMs = { testScheduler.currentTime },
                 nanoClock = { testScheduler.currentTime * 1_000_000L },
-            ) { _, isFallback ->
+            ) { frameNanos, isFallback ->
                 if (isFallback) {
                     fallbackTimestamps.add(testScheduler.currentTime)
+                    fallbackFrameNanos.add(frameNanos)
                 } else {
                     vsyncCount++
                 }
@@ -127,5 +161,57 @@ class SunsetOverlayCommonTest {
 
         assertEquals(0, vsyncCount)
         assertEquals(listOf(250L, 283L, 316L, 349L), fallbackTimestamps)
+        assertEquals(listOf(250_000_000L, 283_000_000L, 316_000_000L, 349_000_000L), fallbackFrameNanos)
+    }
+
+    @Test
+    fun `runOverlayFrameLoop stops fallback callbacks after VSync resumes`() = runTest {
+        val resumeVsync = CompletableDeferred<Unit>()
+        val recoverableClock = object : MonotonicFrameClock {
+            private var resumed = false
+            override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+                if (!resumed) {
+                    resumeVsync.await()
+                    resumed = true
+                }
+                delay(16L)
+                return onFrame(testScheduler.currentTime * 1_000_000L)
+            }
+        }
+
+        var fallbackCountBeforeResume = 0
+        var fallbackCountAfterResume = 0
+        var vsyncCount = 0
+        var resumedAtMs: Long? = null
+
+        withContext(recoverableClock) {
+            runOverlayFrameLoop(
+                stallThresholdMs = 250L,
+                fallbackIntervalMs = 33L,
+                monotonicClockMs = { testScheduler.currentTime },
+                nanoClock = { testScheduler.currentTime * 1_000_000L },
+            ) { _, isFallback ->
+                if (isFallback) {
+                    if (resumedAtMs == null) {
+                        fallbackCountBeforeResume++
+                        if (fallbackCountBeforeResume == 3) {
+                            resumedAtMs = testScheduler.currentTime
+                            resumeVsync.complete(Unit)
+                        }
+                    } else {
+                        fallbackCountAfterResume++
+                    }
+                    true
+                } else {
+                    vsyncCount++
+                    val elapsedSinceResume = testScheduler.currentTime - (resumedAtMs ?: 0L)
+                    elapsedSinceResume < 350L
+                }
+            }
+        }
+
+        assertEquals(3, fallbackCountBeforeResume)
+        assertEquals(0, fallbackCountAfterResume)
+        assertTrue("Expected healthy VSync frames to resume after stall", vsyncCount >= 20)
     }
 }
