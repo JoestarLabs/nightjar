@@ -98,6 +98,35 @@ class SunsetOverlayCommonTest {
     }
 
     @Test
+    fun `partial-second preview inputs with ceiling rounding preserve smooth progress and duration`() {
+        val start = 1_795_000_000_000L
+        val totalSeconds = 10L
+
+        // At 50ms into a 10s preview, ceiling rounding supplies 10s (not 9s)
+        val previewRemAt50ms = computeDisplayRemainingSeconds(totalSeconds = totalSeconds, elapsedMs = 50L)
+        assertEquals(10L, previewRemAt50ms)
+        val boundedAt50ms = applyServiceCountdownLimit(
+            snapshot = computeCountdownSnapshot(nowMs = start + 50L, startedAtMillis = start, totalSeconds = totalSeconds),
+            serviceRemainingLimit = previewRemAt50ms,
+            totalSeconds = totalSeconds,
+        )
+        assertEquals(0.005f, boundedAt50ms.progress, 0.0001f)
+        assertEquals(10L, boundedAt50ms.displayRemaining)
+
+        // At 9050ms into a 10s preview, ceiling rounding supplies 1s (not 0s), so loop does not stop early
+        val previewRemAt9050ms = computeDisplayRemainingSeconds(totalSeconds = totalSeconds, elapsedMs = 9_050L)
+        assertEquals(1L, previewRemAt9050ms)
+        val boundedAt9050ms = applyServiceCountdownLimit(
+            snapshot = computeCountdownSnapshot(nowMs = start + 9_050L, startedAtMillis = start, totalSeconds = totalSeconds),
+            serviceRemainingLimit = previewRemAt9050ms,
+            totalSeconds = totalSeconds,
+        )
+        assertEquals(0.905f, boundedAt9050ms.progress, 0.0001f)
+        assertEquals(1L, boundedAt9050ms.displayRemaining)
+        assertTrue("Preview must stay active during its final partial second", boundedAt9050ms.progress < 1f)
+    }
+
+    @Test
     fun `shouldUseFallbackFrame respects stall threshold`() {
         assertFalse(shouldUseFallbackFrame(nowMs = 1_249L, lastVsyncMs = 1_000L, stallThresholdMs = 250L))
         assertTrue(shouldUseFallbackFrame(nowMs = 1_250L, lastVsyncMs = 1_000L, stallThresholdMs = 250L))

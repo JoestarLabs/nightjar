@@ -267,6 +267,7 @@ internal fun rememberSunsetCountdownState(
                 true
             }
         } else {
+            var shownRemaining = remainingSeconds.coerceAtLeast(0L)
             runOverlayFrameLoop { _, isFallback ->
                 val now = System.currentTimeMillis()
                 val bounded = applyServiceCountdownLimit(
@@ -276,7 +277,8 @@ internal fun rememberSunsetCountdownState(
                 )
                 elapsedSeconds.floatValue = bounded.elapsedSeconds
                 continuousProgress.floatValue = bounded.progress
-                displayRemaining.longValue = bounded.displayRemaining
+                shownRemaining = minOf(shownRemaining, bounded.displayRemaining)
+                displayRemaining.longValue = shownRemaining
                 recordDebugHeartbeat(isFallback)
                 bounded.progress < 1f
             }

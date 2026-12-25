@@ -142,7 +142,10 @@ fun SunsetAnimationPreviewDialog(
                 loopStartedAtMillis = System.currentTimeMillis()
                 remainingSeconds = totalSeconds
             } else {
-                remainingSeconds = ((totalMillis - elapsed) / 1000L).coerceIn(0L, totalSeconds)
+                remainingSeconds = computeDisplayRemainingSeconds(
+                    totalSeconds = totalSeconds,
+                    elapsedMs = elapsed,
+                )
             }
             delay(50L)
         }
