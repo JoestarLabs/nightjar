@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Главный экран -->
+    <string name="btn_start_timer">Запустить таймер</string>
+    <string name="btn_stop_timer">Остановить таймер</string>
+    <string name="btn_commitment_locked">Таймер заблокирован</string>
+    <string name="status_running">Таймер идёт</string>
+    <string name="status_idle">Готов</string>
+    <string name="status_finished">Блокировка экрана…</string>
+
+    <!-- Уведомление -->
+    <string name="notification_channel_name">Таймер блокировки</string>
+    <string name="notification_channel_description">Показывает обратный отсчёт перед блокировкой экрана</string>
+    <string name="notification_title">Блокировка экрана через…</string>
+    <string name="notification_action_cancel">Отмена</string>
+    <string name="notification_finished">Блокировка экрана</string>
+    <string name="notification_alert_channel_name">Оповещения таймера</string>
+    <string name="notification_alert_channel_description">Однократное напоминание, когда остаётся 1 минута</string>
+    <string name="notification_alert_title">Экран скоро заблокируется</string>
+    <string name="notification_alert_one_minute">Осталась 1 минута — экран скоро заблокируется</string>
+
+    <!-- Администратор устройства -->
+    <string name="device_admin_label">Блокировка экрана Nightjar</string>
+    <string name="device_admin_description">
+        Необходимо для блокировки экрана по истечении таймера. Учтите, что для первой разблокировки после блокировки потребуется ПИН-код или пароль.
+    </string>
+    <string name="device_admin_explanation">Позволяет Nightjar блокировать экран по истечении таймера.</string>
+
+    <!-- Диалоги разрешений -->
+    <string name="dialog_notification_title">Разрешить уведомления</string>
+    <string name="dialog_notification_body">
+        Nightjar нужно показывать постоянное уведомление во время работы таймера,
+        чтобы надёжно вести отсчёт в фоновом режиме.
+    </string>
+    <string name="dialog_admin_title">Включить администратора устройства</string>
+    <string name="dialog_admin_body">
+        Чтобы блокировать экран по истечении таймера, Nightjar нужно активировать как администратора устройства. После блокировки для входа потребуется ПИН-код, графический ключ или пароль вместо биометрии.
+    </string>
+    <string name="dialog_btn_allow">Разрешить</string>
+    <string name="dialog_btn_open_settings">Открыть настройки</string>
+    <string name="dialog_btn_not_now">Не сейчас</string>
+
+    <!-- Настройки -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_subtitle">Параметры и разрешения приложения</string>
+    <string name="settings_section_language">Язык</string>
+    <string name="settings_language_system">По умолчанию в системе</string>
+    <string name="settings_language_request_title">Нет вашего языка?</string>
+    <string name="settings_language_request_desc">Проголосуйте или предложите язык на GitHub</string>
+    <string name="settings_section_permissions">Разрешения</string>
+    <string name="settings_perm_admin">Администратор устройства</string>
+    <string name="settings_perm_admin_desc">Необходимо для блокировки экрана по истечении таймера (требуется ПИН/пароль)</string>
+    <string name="settings_perm_admin_enabled">Активен</string>
+    <string name="settings_perm_admin_disabled">Неактивен — нажмите, чтобы включить</string>
+    <string name="settings_perm_notification">Уведомления</string>
+    <string name="settings_perm_notification_desc">Показывать уведомление с обратным отсчётом во время работы таймера</string>
+    <string name="settings_perm_enabled">Включено</string>
+    <string name="settings_perm_disabled">Выключено — нажмите, чтобы включить</string>
+    <string name="settings_section_timer_behaviour">Поведение таймера</string>
+    <string name="settings_commitment_mode_title">Режим обязательства</string>
+    <string name="settings_commitment_mode_desc">Защищает от случайной отмены. Удерживайте кнопку блокировки 5 секунд, чтобы открыть ползунок экстренной остановки.</string>
+    <string name="settings_custom_presets_title">Пресеты таймера</string>
+    <string name="settings_custom_presets_desc">Настройка четырёх кнопок быстрого выбора времени</string>
+    <string name="settings_section_about">О приложении</string>
+    <string name="settings_about_version">Версия %1$s</string>
+
+    <!-- Формат пресетов -->
+    <string name="preset_format_min">%1$d мин</string>
+    <plurals name="preset_format_hours">
+        <item quantity="one">%1$d час</item>
+        <item quantity="few">%1$d часа</item>
+        <item quantity="many">%1$d часов</item>
+        <item quantity="other">%1$d часа</item>
+    </plurals>
+    <string name="preset_format_hour_min">%1$d ч %2$d м</string>
+
+    <!-- Диалог пресетов -->
+    <string name="dialog_presets_title">Настроить пресеты</string>
+    <string name="dialog_presets_help">Введите длительность каждого пресета в минутах (от 1 до 120):</string>
+    <string name="dialog_btn_save">Сохранить</string>
+    <string name="dialog_invalid_input">Введите числа от 1 до 120</string>
+
+    <!-- Описания для специальных возможностей -->
+    <string name="cd_timer_dial">Шкала таймера — потяните для настройки</string>
+    <string name="cd_lock_icon">Замок</string>
+    <string name="cd_settings_icon">Настройки</string>
+    <string name="cd_back">Назад</string>
+
+    <!-- Режим заката -->
+    <string name="settings_sunset_mode_title">Предупреждение «Закат»</string>
+    <string name="settings_sunset_mode_desc">Плавно перекрывает экран анимацией перед блокировкой</string>
+    <string name="settings_sunset_animation_title">Анимация предупреждения</string>
+    <string name="settings_sunset_animation_fluid_liquid">Жидкость (по умолчанию)</string>
+    <string name="settings_sunset_animation_classic_wave">Классическая волна</string>
+    <string name="settings_sunset_animation_material_shapes">Фигуры Material</string>
+    <string name="settings_sunset_animation_snowflakes">Снежинки</string>
+    <string name="settings_sunset_animation_aurora">Северное сияние</string>
+    <string name="settings_sunset_animation_off">Выкл</string>
+    <string name="settings_sunset_animation_preview">Предпросмотр</string>
+    <string name="settings_sunset_animation_preview_cd">Предпросмотр анимации предупреждения</string>
+    <string name="settings_sunset_animation_preview_apply">Применить</string>
+    <string name="settings_sunset_animation_preview_close">Закрыть</string>
+    <string name="settings_sunset_animation_preview_off_desc">Анимация предупреждения отключена.\nЭкран заблокируется сразу по истечении таймера.</string>
+    <string name="settings_sunset_duration_title">Длительность предупреждения</string>
+    <plurals name="settings_sunset_duration_seconds">
+        <item quantity="one">%1$d секунда</item>
+        <item quantity="few">%1$d секунды</item>
+        <item quantity="many">%1$d секунд</item>
+        <item quantity="other">%1$d секунды</item>
+    </plurals>
+    <string name="settings_sunset_audio_title">Звуковой сигнал</string>
+    <string name="settings_sunset_audio_desc">Мягкий сигнал в начале предупреждения</string>
+    <string name="settings_perm_overlay">Поверх других приложений</string>
+    <string name="settings_perm_overlay_desc">Необходимо для показа предупреждения и экрана блокировки поверх закреплённых приложений</string>
+    <string name="dialog_overlay_title">Включить наложение</string>
+    <string name="dialog_overlay_body">Чтобы показывать предупреждение или экран блокировки поверх других приложений, Nightjar требуется разрешение «Поверх других приложений». Вы будете перенаправлены в настройки Android.</string>
+    <string name="sunset_warning_text">Время почти вышло!</string>
+    <string name="settings_about_version_desc">Nightjar для Android</string>
+    <string name="settings_about_github_desc">Открытые проекты на GitHub</string>
+    <string name="settings_about_dependencies">Зависимости</string>
+    <string name="settings_about_dependencies_desc">Библиотеки с открытым исходным кодом</string>
+    <string name="settings_about_debug_info">Копировать отладочную инфо</string>
+    <string name="settings_about_debug_info_desc">Скопировать сведения об устройстве, ОС и приложении</string>
+    <string name="settings_about_debug_info_copied">Отладочная информация скопирована</string>
+    <string name="dependencies_title">Зависимости</string>
+    <string name="dependencies_subtitle">Открытые библиотеки, используемые в Nightjar</string>
+    <string name="hint_commitment_hold_to_stop">Удерживайте 5 секунд, чтобы открыть ползунок экстренной остановки</string>
+    <string name="slider_slide_to_stop">Сдвиньте для остановки</string>
+    <string name="slider_release_to_cancel">Отпустите для отмены</string>
+    <string name="sheet_emergency_unlock_title">Экстренная остановка</string>
+    <string name="sheet_emergency_unlock_desc">Активен режим обязательства. Сдвиньте ползунок, чтобы остановить таймер.</string>
+    <string name="sheet_emergency_unlock_pin_desc">Активен режим обязательства. Сдвиньте ползунок и введите ПИН-код, ключ или пароль для остановки таймера.</string>
+
+    <!-- Выбор длительности -->
+    <string name="duration_picker_title">Своя длительность</string>
+    <string name="duration_picker_hours">Часы</string>
+    <string name="duration_picker_minutes">Минуты</string>
+    <string name="duration_picker_seconds">Секунды</string>
+    <string name="duration_picker_add_1m">+1м</string>
+    <string name="duration_picker_add_5m">+5м</string>
+    <string name="duration_picker_add_15m">+15м</string>
+    <string name="duration_picker_add_30m">+30м</string>
+    <string name="duration_picker_clear">Сброс</string>
+    <string name="duration_picker_set">Задать таймер</string>
+    <string name="duration_picker_increment_cd">Увеличить %1$s</string>
+    <string name="duration_picker_decrement_cd">Уменьшить %1$s</string>
+
+    <!-- Защита для детей -->
+    <string name="settings_require_pin_title">Требовать ПИН-код для остановки</string>
+    <string name="settings_require_pin_desc">Запрашивает ПИН-код, графический ключ или пароль после сдвига ползунка</string>
+    <string name="settings_pinned_protection_title">Защита закреплённых приложений</string>
+    <string name="settings_pinned_protection_desc">Перекрывает закреплённое приложение экраном блокировки и автоматически открепляет при авторизованном Shizuku</string>
+    <string name="auth_stop_timer_title">Остановить заблокированный таймер</string>
+    <string name="auth_stop_timer_subtitle">Подтвердите ПИН-код, ключ или пароль устройства</string>
+    <string name="dialog_no_device_lock_title">Блокировка экрана не задана</string>
+    <string name="dialog_no_device_lock_body">Задайте ПИН-код, графический ключ или пароль в настройках Android, прежде чем требовать его для остановки таймера.</string>
+    <string name="settings_perm_shizuku">Shizuku (необязательно)</string>
+    <string name="settings_perm_shizuku_desc">Позволяет Nightjar автоматически откреплять приложения по окончании таймера</string>
+    <string name="settings_perm_shizuku_authorized">Авторизован — автооткрепление активно</string>
+    <string name="settings_perm_shizuku_permission_required">Запущен — нажмите для авторизации</string>
+    <string name="settings_perm_shizuku_not_running">Установлен — нажмите, чтобы открыть Shizuku</string>
+    <string name="settings_perm_shizuku_not_installed">Не установлен — для экрана блокировки нужно разрешение «Поверх других приложений»</string>
+    <string name="dialog_shizuku_title">Необязательная интеграция Shizuku</string>
+    <string name="dialog_shizuku_body">Nightjar защищает закреплённые приложения полноэкранной блокировкой сразу после выдачи разрешения «Поверх других приложений» — без root и ADB.\n\nЕсли вы хотите, чтобы Nightjar также автоматически откреплял приложения и сразу блокировал экран, установите и запустите Shizuku (через беспроводную отладку или root), затем авторизуйте Nightjar здесь.</string>
+    <string name="dialog_shizuku_body_active">Shizuku запущен и авторизован. Когда таймер истечёт в закреплённом приложении, Nightjar автоматически открепит его и заблокирует экран.</string>
+    <string name="dialog_shizuku_learn_more">Скачать Shizuku</string>
+    <string name="pinned_shield_title">Время вышло</string>
+    <string name="pinned_shield_desc">Открепите это приложение, чтобы заблокировать устройство.</string>
+    <string name="pinned_shield_lock_btn">Заблокировать экран</string>
+    <string name="status_pinned_shield">Время вышло — открепите приложение</string>
+    <string name="notification_pinned_shield_title">Время вышло</string>
+    <string name="notification_pinned_shield_text">Открепите приложение, чтобы заблокировать экран</string>
+    <string name="notification_lock_failed_title">Не удалось заблокировать экран</string>
+    <string name="notification_lock_failed_text">Убедитесь, что администратор устройства всё ещё включён в Nightjar</string>
+    <string name="notification_shield_unavailable_title">Экран блокировки недоступен</string>
+    <string name="notification_shield_unavailable_text">Разрешите «Поверх других приложений», чтобы блокировать закреплённые приложения. Открепите для блокировки экрана.</string>
+</resources>

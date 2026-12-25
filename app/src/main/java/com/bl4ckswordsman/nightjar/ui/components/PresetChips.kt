@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,8 +36,7 @@ import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
  */
 sealed interface PresetDurationFormat {
     data class Minutes(val minutes: Long) : PresetDurationFormat
-    data object HourOne : PresetDurationFormat
-    data class HourMany(val hours: Long) : PresetDurationFormat
+    data class Hours(val hours: Long) : PresetDurationFormat
     data class HourMin(val hours: Long, val minutes: Long) : PresetDurationFormat
 }
 
@@ -47,9 +47,7 @@ fun getPresetDurationFormat(seconds: Long): PresetDurationFormat {
     val minutes = seconds / 60L
     return when {
         minutes >= 60L && minutes % 60L == 0L -> {
-            val hours = minutes / 60L
-            if (hours == 1L) PresetDurationFormat.HourOne
-            else PresetDurationFormat.HourMany(hours)
+            PresetDurationFormat.Hours(minutes / 60L)
         }
 
         minutes >= 60L -> {
@@ -70,10 +68,10 @@ fun getPresetDurationFormat(seconds: Long): PresetDurationFormat {
 @Composable
 fun formatPresetDuration(seconds: Long): String {
     return when (val format = getPresetDurationFormat(seconds)) {
-        is PresetDurationFormat.HourOne -> stringResource(R.string.preset_format_hour_one)
-        is PresetDurationFormat.HourMany -> stringResource(
-            R.string.preset_format_hour_many,
-            format.hours
+        is PresetDurationFormat.Hours -> pluralStringResource(
+            R.plurals.preset_format_hours,
+            format.hours.toInt(),
+            format.hours.toInt(),
         )
 
         is PresetDurationFormat.HourMin -> stringResource(

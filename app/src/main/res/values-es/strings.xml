@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pantalla principal -->
+    <string name="btn_start_timer">Iniciar temporizador</string>
+    <string name="btn_stop_timer">Detener temporizador</string>
+    <string name="btn_commitment_locked">Temporizador bloqueado</string>
+    <string name="status_running">Temporizador activo</string>
+    <string name="status_idle">Listo</string>
+    <string name="status_finished">Bloqueando pantalla…</string>
+
+    <!-- Notificación -->
+    <string name="notification_channel_name">Temporizador de bloqueo</string>
+    <string name="notification_channel_description">Muestra la cuenta atrás antes de que se bloquee la pantalla</string>
+    <string name="notification_title">Bloqueando pantalla en…</string>
+    <string name="notification_action_cancel">Cancelar</string>
+    <string name="notification_finished">Bloqueando pantalla ahora</string>
+    <string name="notification_alert_channel_name">Alertas del temporizador</string>
+    <string name="notification_alert_channel_description">Aviso único cuando queda 1 minuto en el temporizador de bloqueo</string>
+    <string name="notification_alert_title">La pantalla se bloqueará pronto</string>
+    <string name="notification_alert_one_minute">Queda 1 minuto — la pantalla se bloqueará en breve</string>
+
+    <!-- Administrador de dispositivo -->
+    <string name="device_admin_label">Bloqueo de pantalla de Nightjar</string>
+    <string name="device_admin_description">
+        Necesario para bloquear la pantalla cuando finaliza el temporizador. Ten en cuenta que este método requerirá tu PIN o contraseña para desbloquear la primera vez tras el bloqueo.
+    </string>
+    <string name="device_admin_explanation">Permite a Nightjar bloquear la pantalla cuando finaliza el temporizador.</string>
+
+    <!-- Diálogos de permisos -->
+    <string name="dialog_notification_title">Permitir notificaciones</string>
+    <string name="dialog_notification_body">
+        Nightjar necesita mostrar una notificación persistente mientras el temporizador está activo
+        para poder contar el tiempo de forma fiable en segundo plano.
+    </string>
+    <string name="dialog_admin_title">Activar administrador de dispositivo</string>
+    <string name="dialog_admin_body">
+        Para bloquear la pantalla cuando finaliza el temporizador, Nightjar debe activarse como Administrador de dispositivo. Ten en cuenta que desbloquear la pantalla después requerirá tu PIN, patrón o contraseña en lugar de biometría.
+    </string>
+    <string name="dialog_btn_allow">Permitir</string>
+    <string name="dialog_btn_open_settings">Abrir ajustes</string>
+    <string name="dialog_btn_not_now">Ahora no</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_subtitle">Preferencias y permisos de la app</string>
+    <string name="settings_section_language">Idioma</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_language_request_title">¿Falta tu idioma?</string>
+    <string name="settings_language_request_desc">Vota o solicita idiomas en GitHub</string>
+    <string name="settings_section_permissions">Permisos</string>
+    <string name="settings_perm_admin">Administrador de dispositivo</string>
+    <string name="settings_perm_admin_desc">Necesario para bloquear la pantalla al terminar (requiere PIN o contraseña para desbloquear)</string>
+    <string name="settings_perm_admin_enabled">Activo</string>
+    <string name="settings_perm_admin_disabled">Inactivo — toca para activar</string>
+    <string name="settings_perm_notification">Notificaciones</string>
+    <string name="settings_perm_notification_desc">Mostrar una notificación de cuenta atrás mientras corre el temporizador</string>
+    <string name="settings_perm_enabled">Activado</string>
+    <string name="settings_perm_disabled">Desactivado — toca para activar</string>
+    <string name="settings_section_timer_behaviour">Comportamiento del temporizador</string>
+    <string name="settings_commitment_mode_title">Modo compromiso</string>
+    <string name="settings_commitment_mode_desc">Evita cancelaciones accidentales. Mantén pulsado el botón bloqueado durante 5 segundos para mostrar el deslizador de emergencia.</string>
+    <string name="settings_custom_presets_title">Ajustes rápidos</string>
+    <string name="settings_custom_presets_desc">Configura las cuatro duraciones de selección rápida</string>
+    <string name="settings_section_about">Acerca de</string>
+    <string name="settings_about_version">Versión %1$s</string>
+
+    <!-- Formato de ajustes rápidos -->
+    <string name="preset_format_min">%1$d min</string>
+    <plurals name="preset_format_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d de horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <string name="preset_format_hour_min">%1$d h %2$d m</string>
+
+    <!-- Diálogo de ajustes rápidos -->
+    <string name="dialog_presets_title">Personalizar ajustes rápidos</string>
+    <string name="dialog_presets_help">Introduce la duración de cada ajuste en minutos (1 a 120):</string>
+    <string name="dialog_btn_save">Guardar</string>
+    <string name="dialog_invalid_input">Introduce números entre 1 y 120</string>
+
+    <!-- Descripciones de contenido -->
+    <string name="cd_timer_dial">Dial de duración — arrastra para ajustar</string>
+    <string name="cd_lock_icon">Bloquear</string>
+    <string name="cd_settings_icon">Ajustes</string>
+    <string name="cd_back">Atrás</string>
+
+    <!-- Modo ocaso -->
+    <string name="settings_sunset_mode_title">Aviso de ocaso</string>
+    <string name="settings_sunset_mode_desc">Cubre gradualmente la pantalla con una animación antes de bloquear</string>
+    <string name="settings_sunset_animation_title">Animación del aviso de ocaso</string>
+    <string name="settings_sunset_animation_fluid_liquid">Líquido fluido (predeterminado)</string>
+    <string name="settings_sunset_animation_classic_wave">Ola clásica</string>
+    <string name="settings_sunset_animation_material_shapes">Formas Material</string>
+    <string name="settings_sunset_animation_snowflakes">Copos de nieve</string>
+    <string name="settings_sunset_animation_aurora">Aurora</string>
+    <string name="settings_sunset_animation_off">Desactivada</string>
+    <string name="settings_sunset_animation_preview">Vista previa</string>
+    <string name="settings_sunset_animation_preview_cd">Previsualizar animación del aviso de ocaso</string>
+    <string name="settings_sunset_animation_preview_apply">Aplicar</string>
+    <string name="settings_sunset_animation_preview_close">Cerrar</string>
+    <string name="settings_sunset_animation_preview_off_desc">La animación de aviso de ocaso está desactivada.\nLa pantalla se bloqueará directamente al terminar el temporizador.</string>
+    <string name="settings_sunset_duration_title">Duración del aviso</string>
+    <plurals name="settings_sunset_duration_seconds">
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="many">%1$d de segundos</item>
+        <item quantity="other">%1$d segundos</item>
+    </plurals>
+    <string name="settings_sunset_audio_title">Alerta sonora de ocaso</string>
+    <string name="settings_sunset_audio_desc">Reproduce un tono suave cuando empieza el aviso de ocaso</string>
+    <string name="settings_perm_overlay">Mostrar sobre otras apps</string>
+    <string name="settings_perm_overlay_desc">Necesario para mostrar el aviso de ocaso y la pantalla de bloqueo para apps fijadas</string>
+    <string name="dialog_overlay_title">Activar aviso superpuesto</string>
+    <string name="dialog_overlay_body">Para mostrar el aviso de ocaso o el bloqueo de apps fijadas sobre otras aplicaciones, Nightjar necesita permiso para mostrarse sobre otras apps. Serás redirigido a los Ajustes de Android para activarlo.</string>
+    <string name="sunset_warning_text">¡Se acaba el tiempo!</string>
+    <string name="settings_about_version_desc">Nightjar para Android</string>
+    <string name="settings_about_github_desc">Explora proyectos de código abierto en GitHub</string>
+    <string name="settings_about_dependencies">Dependencias</string>
+    <string name="settings_about_dependencies_desc">Bibliotecas de código abierto usadas en la app</string>
+    <string name="settings_about_debug_info">Copiar info de depuración</string>
+    <string name="settings_about_debug_info_desc">Copia datos del dispositivo, SO y app para reportes de errores</string>
+    <string name="settings_about_debug_info_copied">Información de depuración copiada al portapapeles</string>
+    <string name="dependencies_title">Dependencias</string>
+    <string name="dependencies_subtitle">Bibliotecas de código abierto usadas en Nightjar</string>
+    <string name="hint_commitment_hold_to_stop">Mantén pulsado 5 segundos para mostrar el deslizador de emergencia</string>
+    <string name="slider_slide_to_stop">Desliza para parada de emergencia</string>
+    <string name="slider_release_to_cancel">Suelta para cancelar</string>
+    <string name="sheet_emergency_unlock_title">Parada de emergencia</string>
+    <string name="sheet_emergency_unlock_desc">El modo compromiso está activo. Desliza para anular y detener el temporizador.</string>
+    <string name="sheet_emergency_unlock_pin_desc">El modo compromiso está activo. Desliza e introduce tu PIN, patrón o contraseña para detener el temporizador.</string>
+
+    <!-- Selector de duración -->
+    <string name="duration_picker_title">Duración personalizada</string>
+    <string name="duration_picker_hours">Horas</string>
+    <string name="duration_picker_minutes">Minutos</string>
+    <string name="duration_picker_seconds">Segundos</string>
+    <string name="duration_picker_add_1m">+1m</string>
+    <string name="duration_picker_add_5m">+5m</string>
+    <string name="duration_picker_add_15m">+15m</string>
+    <string name="duration_picker_add_30m">+30m</string>
+    <string name="duration_picker_clear">Limpiar</string>
+    <string name="duration_picker_set">Fijar temporizador</string>
+    <string name="duration_picker_increment_cd">Aumentar %1$s</string>
+    <string name="duration_picker_decrement_cd">Reducir %1$s</string>
+
+    <!-- Protección infantil -->
+    <string name="settings_require_pin_title">Pedir PIN del dispositivo para detener</string>
+    <string name="settings_require_pin_desc">Pide tu PIN, patrón o contraseña tras deslizar para detener un temporizador en modo compromiso</string>
+    <string name="settings_pinned_protection_title">Protección de apps fijadas</string>
+    <string name="settings_pinned_protection_desc">Bloquea las apps fijadas con un escudo cuando finaliza el temporizador y desfija automáticamente si Shizuku está autorizado</string>
+    <string name="auth_stop_timer_title">Detener temporizador bloqueado</string>
+    <string name="auth_stop_timer_subtitle">Confirma tu PIN, patrón o contraseña del dispositivo</string>
+    <string name="dialog_no_device_lock_title">Sin bloqueo de pantalla</string>
+    <string name="dialog_no_device_lock_body">Configura un PIN, patrón o contraseña en los Ajustes de Android antes de exigirlo para detener un temporizador bloqueado.</string>
+    <string name="settings_perm_shizuku">Shizuku (opcional)</string>
+    <string name="settings_perm_shizuku_desc">Permite a Nightjar desfijar apps automáticamente cuando termina el temporizador</string>
+    <string name="settings_perm_shizuku_authorized">Autorizado — desfijado automático activo</string>
+    <string name="settings_perm_shizuku_permission_required">En ejecución — toca para autorizar</string>
+    <string name="settings_perm_shizuku_not_running">Instalado — toca para abrir Shizuku</string>
+    <string name="settings_perm_shizuku_not_installed">No instalado — el escudo requiere el permiso “Mostrar sobre otras apps”</string>
+    <string name="dialog_shizuku_title">Integración opcional con Shizuku</string>
+    <string name="dialog_shizuku_body">Nightjar puede proteger las apps fijadas con una pantalla de bloqueo completa en cuanto concedas el permiso “Mostrar sobre otras apps” — sin root ni ADB.\n\nSi además quieres que Nightjar desfije apps automáticamente y bloquee directo a la pantalla de PIN, instala e inicia Shizuku (por depuración inalámbrica o root) y autoriza a Nightjar aquí.</string>
+    <string name="dialog_shizuku_body_active">Shizuku está en ejecución y autorizado. Cuando el temporizador finalice mientras hay una app fijada, Nightjar la desfijará automáticamente y bloqueará la pantalla.</string>
+    <string name="dialog_shizuku_learn_more">Obtener Shizuku</string>
+    <string name="pinned_shield_title">Se acabó el tiempo</string>
+    <string name="pinned_shield_desc">Desfija esta app para bloquear el dispositivo.</string>
+    <string name="pinned_shield_lock_btn">Bloquear pantalla</string>
+    <string name="status_pinned_shield">Se acabó el tiempo — desfija la app</string>
+    <string name="notification_pinned_shield_title">Se acabó el tiempo</string>
+    <string name="notification_pinned_shield_text">Desfija la app para bloquear la pantalla</string>
+    <string name="notification_lock_failed_title">No se pudo bloquear la pantalla</string>
+    <string name="notification_lock_failed_text">Comprueba que Administrador de dispositivo siga activado en Nightjar</string>
+    <string name="notification_shield_unavailable_title">Escudo de bloqueo no disponible</string>
+    <string name="notification_shield_unavailable_text">Concede “Mostrar sobre otras apps” para bloquear apps fijadas. Desfija para bloquear la pantalla.</string>
+</resources>

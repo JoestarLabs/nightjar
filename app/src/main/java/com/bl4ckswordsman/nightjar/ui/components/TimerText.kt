@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
+import java.util.Locale
 
 /**
  * Formats [seconds] as HH:MM:SS or MM:SS and displays it as a large
@@ -46,8 +47,8 @@ fun TimerText(
     val h = seconds / 3600
     val m = (seconds % 3600) / 60
     val s = seconds % 60
-    val text = if (h > 0) "%02d:%02d:%02d".format(h, m, s)
-    else "%02d:%02d".format(m, s)
+    val text = if (h > 0) String.format(Locale.ROOT, "%02d:%02d:%02d", h, m, s)
+    else String.format(Locale.ROOT, "%02d:%02d", m, s)
 
     // ── Urgency calculation (final 60 seconds) ────────────────────────────────
     val urgencyProgress = if (isRunning && seconds in 1L..60L) {

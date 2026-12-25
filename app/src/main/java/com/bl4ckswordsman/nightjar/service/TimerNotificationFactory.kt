@@ -1,6 +1,5 @@
 package com.bl4ckswordsman.nightjar.service
 
-import android.app.LocaleManager
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -16,6 +15,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.bl4ckswordsman.nightjar.MainActivity
 import com.bl4ckswordsman.nightjar.NightjarApp
 import com.bl4ckswordsman.nightjar.R
+import com.bl4ckswordsman.nightjar.util.AppLocaleHelper
 
 /**
  * Builds foreground countdown, 1-minute alert, and completion notifications for [LockTimerService].
@@ -203,15 +203,7 @@ internal class TimerNotificationFactory(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    private fun getLocalizedContext(): Context {
-        val localeManager = ContextCompat.getSystemService(context, LocaleManager::class.java)
-        val localeList = localeManager?.applicationLocales
-        if (localeList == null || localeList.isEmpty) return context
-        val locale = localeList.get(0) ?: return context
-        val config = Configuration(context.resources.configuration)
-        config.setLocale(locale)
-        return context.createConfigurationContext(config)
-    }
+    private fun getLocalizedContext(): Context = AppLocaleHelper.createLocalizedContext(context)
 
     private fun getLockBitmap(localizedContext: Context): Bitmap? {
         val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
