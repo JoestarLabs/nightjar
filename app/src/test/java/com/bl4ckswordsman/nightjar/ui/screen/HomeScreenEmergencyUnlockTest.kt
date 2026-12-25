@@ -3,6 +3,8 @@ package com.bl4ckswordsman.nightjar.ui.screen
 import android.content.Context
 import android.os.CancellationSignal
 import android.os.PowerManager
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -12,7 +14,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.LayoutDirection
 import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.data.TimerPreferences
 import com.bl4ckswordsman.nightjar.data.TimerPreferencesDataSource
@@ -344,5 +348,44 @@ class HomeScreenEmergencyUnlockTest {
         assertEquals(LockTimerService.ACTION_STOP, startedService.action)
         assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_FORCE_STOP, false))
         assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_CREDENTIAL_VERIFIED, false))
+    }
+
+    @Test
+    fun slider_rtlLayout_swipingLeftTriggersUnlockStop() {
+        val fakeAuth = FakeDeviceCredentialAuthenticator(secure = true)
+        val vm = TimerViewModel(app, repository)
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                NightjarTheme {
+                    HomeScreen(
+                        viewModel = vm,
+                        onNavigateToSettings = {},
+                        deviceAuthenticator = fakeAuth,
+                    )
+                }
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(500L)
+
+        val lockedText = app.getString(R.string.btn_commitment_locked)
+        val lockedNode = composeTestRule.onNodeWithText(lockedText, useUnmergedTree = true)
+        lockedNode.performTouchInput { down(center) }
+        composeTestRule.mainClock.advanceTimeBy(5_100L)
+        lockedNode.performTouchInput { up() }
+        composeTestRule.mainClock.advanceTimeBy(1_000L)
+
+        composeTestRule.onNodeWithText(app.getString(R.string.sheet_emergency_unlock_title))
+            .assertIsDisplayed()
+
+        composeTestRule.onNodeWithText(app.getString(R.string.slider_slide_to_stop))
+            .performTouchInput {
+                swipeLeft(startX = right, endX = right - 2_000f, durationMillis = 300L)
+            }
+        composeTestRule.mainClock.advanceTimeBy(1_500L)
+
+        val startedService = shadowOf(app).nextStartedService
+        assertNotNull(startedService)
+        assertEquals(LockTimerService.ACTION_STOP, startedService.action)
     }
 }

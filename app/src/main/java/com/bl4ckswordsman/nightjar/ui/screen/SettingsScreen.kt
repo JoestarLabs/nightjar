@@ -1,6 +1,5 @@
 package com.bl4ckswordsman.nightjar.ui.screen
 
-import android.app.LocaleManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -38,6 +37,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Pin
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.DropdownMenuItem
@@ -65,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -90,6 +91,7 @@ import com.bl4ckswordsman.nightjar.service.ShizukuStatus
 import com.bl4ckswordsman.nightjar.ui.components.SunsetAnimationPreviewDialog
 import com.bl4ckswordsman.nightjar.ui.components.SunsetAnimationDisplayOrder
 import com.bl4ckswordsman.nightjar.ui.components.labelRes
+import com.bl4ckswordsman.nightjar.util.AppLocaleHelper
 import com.bl4ckswordsman.nightjar.util.DebugInfoFormatter
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
 import kotlinx.coroutines.Dispatchers
@@ -120,7 +122,6 @@ fun SettingsScreen(
     },
 ) {
     val context = LocalContext.current
-    val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
     val commitmentMode by timerViewModel.commitmentMode.collectAsStateWithLifecycle()
     val requirePinToStop by timerViewModel.requirePinToStop.collectAsStateWithLifecycle()
     val pinnedAppProtectionEnabled by timerViewModel.pinnedAppProtectionEnabled.collectAsStateWithLifecycle()
@@ -177,7 +178,7 @@ fun SettingsScreen(
     }
 
     val selectedLocaleTag = remember(refreshTrigger) {
-        localeManager.applicationLocales.toLanguageTags().takeIf { it.isNotEmpty() } ?: ""
+        AppLocaleHelper.getApplicationLocaleTags(context)
     }
     val adminEnabled = remember(refreshTrigger) { LockDeviceAdminReceiver.isEnabled(context) }
     val notificationEnabled = remember(refreshTrigger) {
@@ -234,10 +235,9 @@ fun SettingsScreen(
             SettingsSectionHeader(stringResource(R.string.settings_section_language))
 
             RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                val currentLanguageLabel = when {
-                    selectedLocaleTag.startsWith("en") -> stringResource(R.string.settings_language_en)
-                    selectedLocaleTag.startsWith("sv") -> stringResource(R.string.settings_language_sv)
-                    else -> stringResource(R.string.settings_language_system)
+                val systemDefaultLabel = stringResource(R.string.settings_language_system)
+                val currentLanguageLabel = remember(selectedLocaleTag, systemDefaultLabel) {
+                    AppLocaleHelper.formatLanguageDisplayName(selectedLocaleTag, systemDefaultLabel)
                 }
 
                 SettingsActionRow(
@@ -250,6 +250,19 @@ fun SettingsScreen(
                             data = Uri.fromParts("package", context.packageName, null)
                         }
                         startActivitySafely(context, intent)
+                    }
+                )
+
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_language_request_title),
+                    description = stringResource(R.string.settings_language_request_desc),
+                    icon = Icons.Rounded.Translate,
+                    trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    onClick = {
+                        startActivitySafely(
+                            context,
+                            Intent(Intent.ACTION_VIEW, LANGUAGE_POLL_URL.toUri())
+                        )
                     }
                 )
             }
@@ -469,9 +482,10 @@ fun SettingsScreen(
                     )
 
                     var isDurationMenuExpanded by remember { mutableStateOf(false) }
-                    val durationLabel = stringResource(
-                        R.string.settings_sunset_duration_format,
-                        sunsetDurationSeconds
+                    val durationLabel = pluralStringResource(
+                        R.plurals.settings_sunset_duration_seconds,
+                        sunsetDurationSeconds.toInt(),
+                        sunsetDurationSeconds.toInt(),
                     )
 
                     SettingsListItem(
@@ -489,9 +503,10 @@ fun SettingsScreen(
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                stringResource(
-                                                    R.string.settings_sunset_duration_format,
-                                                    duration
+                                                pluralStringResource(
+                                                    R.plurals.settings_sunset_duration_seconds,
+                                                    duration.toInt(),
+                                                    duration.toInt(),
                                                 )
                                             )
                                         },
@@ -651,6 +666,7 @@ fun SettingsScreen(
 
 private const val SHIZUKU_REQUEST_CODE = 7701
 private const val SHIZUKU_URL = "https://shizuku.rikka.app/"
+internal const val LANGUAGE_POLL_URL = "https://github.com/JoestarLabs/nightjar/discussions/82"
 
 private fun startActivitySafely(context: Context, intent: Intent) {
     try {

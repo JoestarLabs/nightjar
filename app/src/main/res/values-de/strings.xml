@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Startbildschirm -->
+    <string name="btn_start_timer">Timer starten</string>
+    <string name="btn_stop_timer">Timer stoppen</string>
+    <string name="btn_commitment_locked">Timer gesperrt</string>
+    <string name="status_running">Timer läuft</string>
+    <string name="status_idle">Bereit</string>
+    <string name="status_finished">Bildschirm wird gesperrt…</string>
+
+    <!-- Benachrichtigung -->
+    <string name="notification_channel_name">Sperr-Timer</string>
+    <string name="notification_channel_description">Zeigt den laufenden Countdown vor der Bildschirmsperre</string>
+    <string name="notification_title">Bildschirm wird gesperrt in…</string>
+    <string name="notification_action_cancel">Abbrechen</string>
+    <string name="notification_finished">Bildschirm wird jetzt gesperrt</string>
+    <string name="notification_alert_channel_name">Timer-Warnungen</string>
+    <string name="notification_alert_channel_description">Einmaliger Hinweis, wenn noch 1 Minute verbleibt</string>
+    <string name="notification_alert_title">Sperre steht bevor</string>
+    <string name="notification_alert_one_minute">Noch 1 Minute — Bildschirm wird gleich gesperrt</string>
+
+    <!-- Geräteadministrator -->
+    <string name="device_admin_label">Nightjar Bildschirmsperre</string>
+    <string name="device_admin_description">
+        Erforderlich, um den Bildschirm nach Ablauf des Timers zu sperren. Beachte, dass beim ersten Entsperren nach der Sperre deine PIN oder dein Passwort benötigt wird.
+    </string>
+    <string name="device_admin_explanation">Erlaubt Nightjar, den Bildschirm nach Ablauf des Timers zu sperren.</string>
+
+    <!-- Berechtigungsdialoge -->
+    <string name="dialog_notification_title">Benachrichtigungen erlauben</string>
+    <string name="dialog_notification_body">
+        Nightjar muss eine dauerhafte Benachrichtigung anzeigen, während der Timer läuft,
+        damit der Countdown zuverlässig im Hintergrund weiterläuft.
+    </string>
+    <string name="dialog_admin_title">Geräteadministrator aktivieren</string>
+    <string name="dialog_admin_body">
+        Um deinen Bildschirm nach Ablauf des Timers zu sperren, muss Nightjar als Geräteadministrator aktiviert sein. Nach einer Timer-Sperre ist zum Entsperren deine PIN, dein Muster oder dein Passwort statt Biometrie erforderlich.
+    </string>
+    <string name="dialog_btn_allow">Erlauben</string>
+    <string name="dialog_btn_open_settings">Einstellungen öffnen</string>
+    <string name="dialog_btn_not_now">Nicht jetzt</string>
+
+    <!-- Einstellungen -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_subtitle">App-Optionen &amp; Berechtigungen</string>
+    <string name="settings_section_language">Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
+    <string name="settings_language_request_title">Fehlt deine Sprache?</string>
+    <string name="settings_language_request_desc">Auf GitHub abstimmen oder Sprachen vorschlagen</string>
+    <string name="settings_section_permissions">Berechtigungen</string>
+    <string name="settings_perm_admin">Geräteadministrator</string>
+    <string name="settings_perm_admin_desc">Erforderlich zum Sperren des Bildschirms (PIN/Passwort zum Entsperren nötig)</string>
+    <string name="settings_perm_admin_enabled">Aktiv</string>
+    <string name="settings_perm_admin_disabled">Inaktiv — tippen zum Aktivieren</string>
+    <string name="settings_perm_notification">Benachrichtigungen</string>
+    <string name="settings_perm_notification_desc">Countdown-Benachrichtigung während des laufenden Timers anzeigen</string>
+    <string name="settings_perm_enabled">Aktiviert</string>
+    <string name="settings_perm_disabled">Deaktiviert — tippen zum Aktivieren</string>
+    <string name="settings_section_timer_behaviour">Timer-Verhalten</string>
+    <string name="settings_commitment_mode_title">Verbindlichkeitsmodus</string>
+    <string name="settings_commitment_mode_desc">Verhindert versehentliches Abbrechen. Halte die gesperrte Taste 5 Sekunden gedrückt, um den Not-Stopp-Regler einzublenden.</string>
+    <string name="settings_custom_presets_title">Timer-Vorlagen</string>
+    <string name="settings_custom_presets_desc">Die vier Schnellwahl-Dauern anpassen</string>
+    <string name="settings_section_about">Über</string>
+    <string name="settings_about_version">Version %1$s</string>
+
+    <!-- Vorlagenformat -->
+    <string name="preset_format_min">%1$d Min.</string>
+    <plurals name="preset_format_hours">
+        <item quantity="one">%1$d Std.</item>
+        <item quantity="other">%1$d Std.</item>
+    </plurals>
+    <string name="preset_format_hour_min">%1$d h %2$d m</string>
+
+    <!-- Vorlagendialog -->
+    <string name="dialog_presets_title">Vorlagen anpassen</string>
+    <string name="dialog_presets_help">Dauer für jede Vorlage in Minuten eingeben (1 bis 120):</string>
+    <string name="dialog_btn_save">Speichern</string>
+    <string name="dialog_invalid_input">Bitte Zahlen zwischen 1 und 120 eingeben</string>
+
+    <!-- Inhaltsbeschreibungen -->
+    <string name="cd_timer_dial">Timer-Wahlrad — zum Anpassen ziehen</string>
+    <string name="cd_lock_icon">Sperre</string>
+    <string name="cd_settings_icon">Einstellungen</string>
+    <string name="cd_back">Zurück</string>
+
+    <!-- Sonnenuntergangs-Modus -->
+    <string name="settings_sunset_mode_title">Sonnenuntergangs-Warnung</string>
+    <string name="settings_sunset_mode_desc">Blendet vor dem Sperren schrittweise eine Animation über den Bildschirm ein</string>
+    <string name="settings_sunset_animation_title">Warnanimation</string>
+    <string name="settings_sunset_animation_fluid_liquid">Flüssig (Standard)</string>
+    <string name="settings_sunset_animation_classic_wave">Klassische Welle</string>
+    <string name="settings_sunset_animation_material_shapes">Material-Formen</string>
+    <string name="settings_sunset_animation_snowflakes">Schneeflocken</string>
+    <string name="settings_sunset_animation_aurora">Polarlicht</string>
+    <string name="settings_sunset_animation_off">Aus</string>
+    <string name="settings_sunset_animation_preview">Vorschau</string>
+    <string name="settings_sunset_animation_preview_cd">Vorschau der Warnanimation anzeigen</string>
+    <string name="settings_sunset_animation_preview_apply">Anwenden</string>
+    <string name="settings_sunset_animation_preview_close">Schließen</string>
+    <string name="settings_sunset_animation_preview_off_desc">Die Warnanimation ist deaktiviert.\nDer Bildschirm wird nach Ablauf direkt gesperrt.</string>
+    <string name="settings_sunset_duration_title">Warndauer</string>
+    <plurals name="settings_sunset_duration_seconds">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+    <string name="settings_sunset_audio_title">Warnton</string>
+    <string name="settings_sunset_audio_desc">Spielt zu Beginn der Warnung einen sanften Ton ab</string>
+    <string name="settings_perm_overlay">Über anderen Apps anzeigen</string>
+    <string name="settings_perm_overlay_desc">Erforderlich für die Warnanimation und den Sperrschild für angepinnte Apps</string>
+    <string name="dialog_overlay_title">Overlay-Warnung aktivieren</string>
+    <string name="dialog_overlay_body">Um die Warnanimation oder den Sperrschild für angepinnte Apps anzuzeigen, benötigt Nightjar die Berechtigung „Über anderen Apps anzeigen“. Du wirst zu den Android-Einstellungen weitergeleitet.</string>
+    <string name="sunset_warning_text">Die Zeit ist fast um!</string>
+    <string name="settings_about_version_desc">Nightjar für Android</string>
+    <string name="settings_about_github_desc">Open-Source-Projekte auf GitHub entdecken</string>
+    <string name="settings_about_dependencies">Abhängigkeiten</string>
+    <string name="settings_about_dependencies_desc">In der App verwendete Open-Source-Bibliotheken</string>
+    <string name="settings_about_debug_info">Debug-Infos kopieren</string>
+    <string name="settings_about_debug_info_desc">Geräte-, OS- und App-Infos für Fehlerberichte kopieren</string>
+    <string name="settings_about_debug_info_copied">Debug-Infos in die Zwischenablage kopiert</string>
+    <string name="dependencies_title">Abhängigkeiten</string>
+    <string name="dependencies_subtitle">In Nightjar verwendete Open-Source-Bibliotheken</string>
+    <string name="hint_commitment_hold_to_stop">5 Sekunden gedrückt halten für den Not-Stopp-Regler</string>
+    <string name="slider_slide_to_stop">Für Not-Stopp ziehen</string>
+    <string name="slider_release_to_cancel">Zum Abbrechen loslassen</string>
+    <string name="sheet_emergency_unlock_title">Timer notstoppen</string>
+    <string name="sheet_emergency_unlock_desc">Der Verbindlichkeitsmodus ist aktiv. Ziehe den Regler, um den Timer zu stoppen.</string>
+    <string name="sheet_emergency_unlock_pin_desc">Der Verbindlichkeitsmodus ist aktiv. Ziehe den Regler und gib PIN, Muster oder Passwort ein, um den Timer zu stoppen.</string>
+
+    <!-- Dauerauswahl -->
+    <string name="duration_picker_title">Eigene Dauer festlegen</string>
+    <string name="duration_picker_hours">Stunden</string>
+    <string name="duration_picker_minutes">Minuten</string>
+    <string name="duration_picker_seconds">Sekunden</string>
+    <string name="duration_picker_add_1m">+1m</string>
+    <string name="duration_picker_add_5m">+5m</string>
+    <string name="duration_picker_add_15m">+15m</string>
+    <string name="duration_picker_add_30m">+30m</string>
+    <string name="duration_picker_clear">Leeren</string>
+    <string name="duration_picker_set">Timer setzen</string>
+    <string name="duration_picker_increment_cd">%1$s erhöhen</string>
+    <string name="duration_picker_decrement_cd">%1$s verringern</string>
+
+    <!-- Kindersicherung -->
+    <string name="settings_require_pin_title">Geräte-PIN zum Stoppen verlangen</string>
+    <string name="settings_require_pin_desc">Fragt nach dem Ziehen nach PIN, Muster oder Passwort, um einen gesperrten Timer zu stoppen</string>
+    <string name="settings_pinned_protection_title">Schutz für angepinnte Apps</string>
+    <string name="settings_pinned_protection_desc">Blockiert angepinnte Apps bei Ablauf mit einem Sperrschild und löst sie automatisch, falls Shizuku autorisiert ist</string>
+    <string name="auth_stop_timer_title">Gesperrten Timer stoppen</string>
+    <string name="auth_stop_timer_subtitle">Bestätige deine Geräte-PIN, dein Muster oder Passwort</string>
+    <string name="dialog_no_device_lock_title">Keine Bildschirmsperre eingerichtet</string>
+    <string name="dialog_no_device_lock_body">Lege zuerst in den Android-Einstellungen eine PIN, ein Muster oder Passwort fest, bevor du dies zum Stoppen eines gesperrten Timers verlangst.</string>
+    <string name="settings_perm_shizuku">Shizuku (optional)</string>
+    <string name="settings_perm_shizuku_desc">Erlaubt Nightjar, angepinnte Apps bei Ablauf automatisch zu lösen</string>
+    <string name="settings_perm_shizuku_authorized">Autorisiert — automatisches Lösen aktiv</string>
+    <string name="settings_perm_shizuku_permission_required">Läuft — tippen zum Autorisieren</string>
+    <string name="settings_perm_shizuku_not_running">Installiert — tippen zum Öffnen von Shizuku</string>
+    <string name="settings_perm_shizuku_not_installed">Nicht installiert — Sperrschild benötigt „Über anderen Apps anzeigen“</string>
+    <string name="dialog_shizuku_title">Optionale Shizuku-Integration</string>
+    <string name="dialog_shizuku_body">Nightjar kann angepinnte Apps mit einem Vollbild-Sperrschild blockieren, sobald du „Über anderen Apps anzeigen“ gewährst — ganz ohne Root oder ADB.\n\nWenn Nightjar Apps außerdem automatisch lösen und direkt zum PIN-Bildschirm sperren soll, installiere und starte Shizuku (per WLAN-Debugging oder Root) und autorisiere Nightjar hier.</string>
+    <string name="dialog_shizuku_body_active">Shizuku läuft und ist autorisiert. Läuft der Timer ab, während eine App angepinnt ist, löst Nightjar sie automatisch und sperrt den Bildschirm.</string>
+    <string name="dialog_shizuku_learn_more">Shizuku holen</string>
+    <string name="pinned_shield_title">Zeit ist abgelaufen</string>
+    <string name="pinned_shield_desc">Löse diese App, um das Gerät zu sperren.</string>
+    <string name="pinned_shield_lock_btn">Bildschirm sperren</string>
+    <string name="status_pinned_shield">Zeit abgelaufen — App lösen</string>
+    <string name="notification_pinned_shield_title">Zeit ist abgelaufen</string>
+    <string name="notification_pinned_shield_text">Löse die App, um den Bildschirm zu sperren</string>
+    <string name="notification_lock_failed_title">Bildschirm konnte nicht gesperrt werden</string>
+    <string name="notification_lock_failed_text">Prüfe, ob Geräteadministrator in Nightjar noch aktiviert ist</string>
+    <string name="notification_shield_unavailable_title">Sperrschild nicht verfügbar</string>
+    <string name="notification_shield_unavailable_text">Erlaube „Über anderen Apps anzeigen“, um angepinnte Apps zu blockieren. Löse die App zum Sperren.</string>
+</resources>
