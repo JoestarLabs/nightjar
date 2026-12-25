@@ -20,7 +20,7 @@ android {
         targetSdk = 36
         versionName = "0.1.0" // x-release-please-version
         // Formula: major * 10000 + minor * 100 + patch (synced automatically in Release Please PRs)
-        versionCode = 9
+        versionCode = 100
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
