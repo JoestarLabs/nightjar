@@ -1,9 +1,17 @@
 package com.bl4ckswordsman.nightjar.ui.components
 
+import androidx.compose.runtime.MonotonicFrameClock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SunsetOverlayCommonTest {
 
     @Test
@@ -20,5 +28,104 @@ class SunsetOverlayCommonTest {
     fun `computeFallbackOverlayProgress handles normal and zero totals`() {
         assertEquals(0.5f, computeFallbackOverlayProgress(15L, 30L), 0.001f)
         assertEquals(1.0f, computeFallbackOverlayProgress(0L, 0L), 0.001f)
+    }
+
+    @Test
+    fun `computeDisplayRemainingSeconds rounds up boundaries and clamps negatives`() {
+        assertEquals(30L, computeDisplayRemainingSeconds(totalSeconds = 30L, elapsedMs = -500L))
+        assertEquals(30L, computeDisplayRemainingSeconds(totalSeconds = 30L, elapsedMs = 0L))
+        assertEquals(30L, computeDisplayRemainingSeconds(totalSeconds = 30L, elapsedMs = 1L))
+        assertEquals(29L, computeDisplayRemainingSeconds(totalSeconds = 30L, elapsedMs = 1_000L))
+        assertEquals(29L, computeDisplayRemainingSeconds(totalSeconds = 30L, elapsedMs = 1_001L))
+        assertEquals(0L, computeDisplayRemainingSeconds(totalSeconds = 30L, elapsedMs = 30_000L))
+        assertEquals(0L, computeDisplayRemainingSeconds(totalSeconds = 30L, elapsedMs = 45_000L))
+    }
+
+    @Test
+    fun `computeCountdownSnapshot clamps progress and synchronizes remaining seconds`() {
+        val start = 1_795_000_000_000L
+
+        val atStart = computeCountdownSnapshot(nowMs = start, startedAtMillis = start, totalSeconds = 20L)
+        assertEquals(0f, atStart.progress, 0.0001f)
+        assertEquals(20L, atStart.displayRemaining)
+        assertEquals(0f, atStart.elapsedSeconds, 0.0001f)
+
+        val atMid = computeCountdownSnapshot(nowMs = start + 10_000L, startedAtMillis = start, totalSeconds = 20L)
+        assertEquals(0.5f, atMid.progress, 0.0001f)
+        assertEquals(10L, atMid.displayRemaining)
+        assertEquals(10f, atMid.elapsedSeconds, 0.0001f)
+
+        val afterEnd = computeCountdownSnapshot(nowMs = start + 25_000L, startedAtMillis = start, totalSeconds = 20L)
+        assertEquals(1f, afterEnd.progress, 0.0001f)
+        assertEquals(0L, afterEnd.displayRemaining)
+        assertEquals(25f, afterEnd.elapsedSeconds, 0.0001f)
+
+        val zeroTotal = computeCountdownSnapshot(nowMs = start, startedAtMillis = start, totalSeconds = 0L)
+        assertEquals(1f, zeroTotal.progress, 0.0001f)
+        assertEquals(0L, zeroTotal.displayRemaining)
+    }
+
+    @Test
+    fun `shouldUseFallbackFrame respects stall threshold`() {
+        assertFalse(shouldUseFallbackFrame(nowMs = 1_249L, lastVsyncWallMs = 1_000L, stallThresholdMs = 250L))
+        assertTrue(shouldUseFallbackFrame(nowMs = 1_250L, lastVsyncWallMs = 1_000L, stallThresholdMs = 250L))
+        assertTrue(shouldUseFallbackFrame(nowMs = 2_000L, lastVsyncWallMs = 1_000L, stallThresholdMs = 250L))
+    }
+
+    @Test
+    fun `runOverlayFrameLoop stays on VSync when frame clock is healthy`() = runTest {
+        val healthyClock = object : MonotonicFrameClock {
+            override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+                delay(16L)
+                return onFrame(testScheduler.currentTime * 1_000_000L)
+            }
+        }
+
+        var vsyncCount = 0
+        var fallbackCount = 0
+        withContext(healthyClock) {
+            runOverlayFrameLoop(
+                stallThresholdMs = 250L,
+                fallbackIntervalMs = 33L,
+                wallClockMs = { testScheduler.currentTime },
+                nanoClock = { testScheduler.currentTime * 1_000_000L },
+            ) { _, isFallback ->
+                if (isFallback) fallbackCount++ else vsyncCount++
+                vsyncCount < 30
+            }
+        }
+
+        assertEquals(30, vsyncCount)
+        assertEquals(0, fallbackCount)
+    }
+
+    @Test
+    fun `runOverlayFrameLoop activates fallback cadence when VSync stalls`() = runTest {
+        val stalledClock = object : MonotonicFrameClock {
+            override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+                return onFrame(CompletableDeferred<Long>().await())
+            }
+        }
+
+        val fallbackTimestamps = mutableListOf<Long>()
+        var vsyncCount = 0
+        withContext(stalledClock) {
+            runOverlayFrameLoop(
+                stallThresholdMs = 250L,
+                fallbackIntervalMs = 33L,
+                wallClockMs = { testScheduler.currentTime },
+                nanoClock = { testScheduler.currentTime * 1_000_000L },
+            ) { _, isFallback ->
+                if (isFallback) {
+                    fallbackTimestamps.add(testScheduler.currentTime)
+                } else {
+                    vsyncCount++
+                }
+                fallbackTimestamps.size < 4
+            }
+        }
+
+        assertEquals(0, vsyncCount)
+        assertEquals(listOf(250L, 283L, 316L, 349L), fallbackTimestamps)
     }
 }
