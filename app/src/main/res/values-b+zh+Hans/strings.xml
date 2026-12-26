@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主界面 -->
+    <string name="btn_start_timer">开始计时</string>
+    <string name="btn_stop_timer">停止计时</string>
+    <string name="btn_commitment_locked">计时器已锁定</string>
+    <string name="status_running">计时中</string>
+    <string name="status_idle">就绪</string>
+    <string name="status_finished">正在锁屏…</string>
+
+    <!-- 通知 -->
+    <string name="notification_channel_name">锁屏计时器</string>
+    <string name="notification_channel_description">在屏幕锁定前显示当前倒计时</string>
+    <string name="notification_title">屏幕将在以下时间后锁定…</string>
+    <string name="notification_action_cancel">取消</string>
+    <string name="notification_finished">正在锁定屏幕</string>
+    <string name="notification_alert_channel_name">计时提醒</string>
+    <string name="notification_alert_channel_description">锁屏计时器剩余 1 分钟时发送一次提醒</string>
+    <string name="notification_alert_title">屏幕即将锁定</string>
+    <string name="notification_alert_one_minute">剩余 1 分钟 — 屏幕即将锁定</string>
+
+    <!-- 设备管理器 -->
+    <string name="device_admin_label">Nightjar 锁屏</string>
+    <string name="device_admin_description">
+        用于在计时结束时锁定屏幕。请注意，此方式锁屏后首次解锁需要输入 PIN 码或密码。
+    </string>
+    <string name="device_admin_explanation">允许 Nightjar 在计时结束时锁定屏幕。</string>
+
+    <!-- 权限弹窗 -->
+    <string name="dialog_notification_title">允许通知</string>
+    <string name="dialog_notification_body">
+        Nightjar 需要在计时期间显示常驻通知，
+        以确保后台倒计时可靠运行。
+    </string>
+    <string name="dialog_admin_title">启用设备管理器</string>
+    <string name="dialog_admin_body">
+        要在计时结束时锁定屏幕，需要将 Nightjar 激活为设备管理器。请注意，锁定后首次解锁需要输入 PIN 码、图案或密码，而不能使用生物识别。
+    </string>
+    <string name="dialog_btn_allow">允许</string>
+    <string name="dialog_btn_open_settings">打开设置</string>
+    <string name="dialog_btn_not_now">暂不</string>
+
+    <!-- 设置界面 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_subtitle">应用偏好与权限</string>
+    <string name="settings_section_language">语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_language_request_title">没有你的语言？</string>
+    <string name="settings_language_request_desc">在 GitHub 上投票或请求新语言</string>
+    <string name="settings_section_permissions">权限</string>
+    <string name="settings_perm_admin">设备管理器</string>
+    <string name="settings_perm_admin_desc">计时结束锁屏所需（解锁时需输入 PIN 码/密码）</string>
+    <string name="settings_perm_admin_enabled">已激活</string>
+    <string name="settings_perm_admin_disabled">未激活 — 点击启用</string>
+    <string name="settings_perm_notification">通知</string>
+    <string name="settings_perm_notification_desc">计时期间显示倒计时通知</string>
+    <string name="settings_perm_enabled">已开启</string>
+    <string name="settings_perm_disabled">已关闭 — 点击开启</string>
+    <string name="settings_section_timer_behaviour">计时器行为</string>
+    <string name="settings_commitment_mode_title">专注承诺模式</string>
+    <string name="settings_commitment_mode_desc">防止误触取消。按住锁定按钮 5 秒可显示紧急停止滑块。</string>
+    <string name="settings_custom_presets_title">计时预设</string>
+    <string name="settings_custom_presets_desc">自定义四个快捷时长</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_version">版本 %1$s</string>
+
+    <!-- 预设格式 -->
+    <string name="preset_format_min">%1$d 分钟</string>
+    <plurals name="preset_format_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+    <string name="preset_format_hour_min">%1$d 小时 %2$d 分</string>
+
+    <!-- 自定义预设弹窗 -->
+    <string name="dialog_presets_title">自定义预设</string>
+    <string name="dialog_presets_help">请输入每个预设的时长（分钟，1 至 120）：</string>
+    <string name="dialog_btn_save">保存</string>
+    <string name="dialog_invalid_input">请输入 1 到 120 之间的数字</string>
+
+    <!-- 无障碍描述 -->
+    <string name="cd_timer_dial">计时器表盘 — 拖动以调整</string>
+    <string name="cd_lock_icon">锁定</string>
+    <string name="cd_settings_icon">设置</string>
+    <string name="cd_back">返回</string>
+
+    <!-- 日落提醒模式 -->
+    <string name="settings_sunset_mode_title">日落提醒</string>
+    <string name="settings_sunset_mode_desc">锁屏前以渐变动画覆盖屏幕</string>
+    <string name="settings_sunset_animation_title">日落提醒动画</string>
+    <string name="settings_sunset_animation_fluid_liquid">流体液体（默认）</string>
+    <string name="settings_sunset_animation_classic_wave">经典波浪</string>
+    <string name="settings_sunset_animation_material_shapes">Material 图形</string>
+    <string name="settings_sunset_animation_snowflakes">雪花</string>
+    <string name="settings_sunset_animation_aurora">极光</string>
+    <string name="settings_sunset_animation_off">关闭</string>
+    <string name="settings_sunset_animation_preview">预览</string>
+    <string name="settings_sunset_animation_preview_cd">预览日落提醒动画</string>
+    <string name="settings_sunset_animation_preview_apply">应用</string>
+    <string name="settings_sunset_animation_preview_close">关闭</string>
+    <string name="settings_sunset_animation_preview_off_desc">日落提醒动画已关闭。\n计时结束时将直接锁定屏幕。</string>
+    <string name="settings_sunset_duration_title">提醒时长</string>
+    <plurals name="settings_sunset_duration_seconds">
+        <item quantity="other">%1$d 秒</item>
+    </plurals>
+    <string name="settings_sunset_audio_title">日落提示音</string>
+    <string name="settings_sunset_audio_desc">日落提醒开始时播放轻柔提示音</string>
+    <string name="settings_perm_overlay">显示在其他应用上层</string>
+    <string name="settings_perm_overlay_desc">用于在其它应用上显示日落提醒和固定应用锁定遮罩</string>
+    <string name="dialog_overlay_title">启用悬浮提醒</string>
+    <string name="dialog_overlay_body">要在其他应用上层显示日落提醒或固定应用锁定遮罩，Nightjar 需要“显示在其他应用上层”权限。点击后将前往系统设置启用。</string>
+    <string name="sunset_warning_text">时间快到了！</string>
+    <string name="settings_about_version_desc">Nightjar Android 版</string>
+    <string name="settings_about_github_desc">在 GitHub 探索开源项目</string>
+    <string name="settings_about_dependencies">开源依赖</string>
+    <string name="settings_about_dependencies_desc">本应用使用的开源库</string>
+    <string name="settings_about_debug_info">复制调试信息</string>
+    <string name="settings_about_debug_info_desc">复制设备、系统和应用信息以用于反馈问题</string>
+    <string name="settings_about_debug_info_copied">调试信息已复制到剪贴板</string>
+    <string name="dependencies_title">开源依赖</string>
+    <string name="dependencies_subtitle">Nightjar 使用的开源库</string>
+    <string name="hint_commitment_hold_to_stop">按住 5 秒以显示紧急解锁滑块</string>
+    <string name="slider_slide_to_stop">滑动以紧急停止</string>
+    <string name="slider_release_to_cancel">松开取消</string>
+    <string name="sheet_emergency_unlock_title">紧急停止计时器</string>
+    <string name="sheet_emergency_unlock_desc">当前处于专注承诺模式。滑动轨道即可强制停止计时器。</string>
+    <string name="sheet_emergency_unlock_pin_desc">当前处于专注承诺模式。滑动轨道并输入设备 PIN 码、图案或密码以停止计时器。</string>
+
+    <!-- 自定义时长选择器 -->
+    <string name="duration_picker_title">设置自定义时长</string>
+    <string name="duration_picker_hours">小时</string>
+    <string name="duration_picker_minutes">分钟</string>
+    <string name="duration_picker_seconds">秒</string>
+    <string name="duration_picker_add_1m">+1分</string>
+    <string name="duration_picker_add_5m">+5分</string>
+    <string name="duration_picker_add_15m">+15分</string>
+    <string name="duration_picker_add_30m">+30分</string>
+    <string name="duration_picker_clear">清除</string>
+    <string name="duration_picker_set">设置计时器</string>
+    <string name="duration_picker_increment_cd">增加%1$s</string>
+    <string name="duration_picker_decrement_cd">减少%1$s</string>
+
+    <!-- 防误触与儿童保护 -->
+    <string name="settings_require_pin_title">停止时验证设备 PIN 码</string>
+    <string name="settings_require_pin_desc">滑动停止已锁定的计时器后，要求输入设备 PIN 码、图案或密码</string>
+    <string name="settings_pinned_protection_title">固定应用保护</string>
+    <string name="settings_pinned_protection_desc">计时结束时用遮罩拦截已固定应用；若已授权 Shizuku，则自动取消固定</string>
+    <string name="auth_stop_timer_title">停止锁定计时器</string>
+    <string name="auth_stop_timer_subtitle">请确认设备 PIN 码、图案或密码</string>
+    <string name="dialog_no_device_lock_title">未设置屏幕锁定</string>
+    <string name="dialog_no_device_lock_body">在要求验证以停止锁定计时器之前，请先在 Android 设置中设置 PIN 码、图案或密码。</string>
+    <string name="settings_perm_shizuku">Shizuku（可选）</string>
+    <string name="settings_perm_shizuku_desc">允许 Nightjar 在计时结束时自动取消应用固定</string>
+    <string name="settings_perm_shizuku_authorized">已授权 — 自动取消固定已启用</string>
+    <string name="settings_perm_shizuku_permission_required">运行中 — 点击授权</string>
+    <string name="settings_perm_shizuku_not_running">已安装 — 点击打开 Shizuku</string>
+    <string name="settings_perm_shizuku_not_installed">未安装 — 锁定遮罩需要“显示在其他应用上层”权限</string>
+    <string name="dialog_shizuku_title">可选 Shizuku 集成</string>
+    <string name="dialog_shizuku_body">只要授予“显示在其他应用上层”权限，Nightjar 即可用全屏锁定遮罩保护已固定应用 — 无需 root 或 ADB。\n\n如果你还希望 Nightjar 自动取消固定并直接锁定到 PIN 界面，请安装并启动 Shizuku（通过无线调试或 root），然后在此授权 Nightjar。</string>
+    <string name="dialog_shizuku_body_active">Shizuku 正在运行且已授权。当计时器在应用固定状态下结束时，Nightjar 将自动取消固定并锁定屏幕。</string>
+    <string name="dialog_shizuku_learn_more">获取 Shizuku</string>
+    <string name="pinned_shield_title">时间到了</string>
+    <string name="pinned_shield_desc">取消固定此应用以锁定设备。</string>
+    <string name="pinned_shield_lock_btn">锁定屏幕</string>
+    <string name="status_pinned_shield">时间到了 — 请取消固定应用</string>
+    <string name="notification_pinned_shield_title">时间到了</string>
+    <string name="notification_pinned_shield_text">取消固定应用以锁定屏幕</string>
+    <string name="notification_lock_failed_title">无法锁定屏幕</string>
+    <string name="notification_lock_failed_text">请检查 Nightjar 的设备管理器权限是否仍已启用</string>
+    <string name="notification_shield_unavailable_title">锁定遮罩不可用</string>
+    <string name="notification_shield_unavailable_text">请授予“显示在其他应用上层”权限以拦截已固定应用。取消固定以锁定屏幕。</string>
+</resources>

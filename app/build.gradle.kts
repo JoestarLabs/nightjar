@@ -78,6 +78,35 @@ android {
         aidl = true
     }
 
+    androidResources {
+        generateLocaleConfig = true
+        val discoveredLocales = buildList {
+            add("en")
+            layout.projectDirectory.dir("src/main/res").asFileTree
+                .matching { include("values-*/strings.xml") }
+                .files
+                .map { it.parentFile.name.removePrefix("values-") }
+                .filter { qualifier ->
+                    qualifier.startsWith("b+") ||
+                        Regex("^[a-z]{2,3}(-r[A-Z]{2})?$").matches(qualifier)
+                }
+                .distinct()
+                .sorted()
+                .let(::addAll)
+        }
+        localeFilters += discoveredLocales
+    }
+
+    lint {
+        error += setOf(
+            "ExtraTranslation",
+            "StringFormatInvalid",
+            "StringFormatMatches",
+            "ImpliedQuantity",
+        )
+        warning += setOf("MissingTranslation")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

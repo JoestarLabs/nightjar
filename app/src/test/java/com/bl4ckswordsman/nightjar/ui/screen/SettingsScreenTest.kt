@@ -2,6 +2,7 @@ package com.bl4ckswordsman.nightjar.ui.screen
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -21,6 +22,8 @@ import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +36,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /**
  * Unit tests verifying UI state survival, dialog behaviors, and settings persistence in [SettingsScreen].
@@ -157,7 +161,9 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText(context.getString(R.string.settings_sunset_duration_title))
             .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithText(context.getString(R.string.settings_sunset_duration_format, 45L))
+        composeTestRule.onNodeWithText(
+            context.resources.getQuantityString(R.plurals.settings_sunset_duration_seconds, 45, 45)
+        )
             .performClick()
         composeTestRule.waitForIdle()
 
@@ -406,6 +412,29 @@ class SettingsScreenTest {
                 .performScrollTo()
                 .assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun languagePollRow_opensDiscussionUrlInBrowser() = runTest {
+        composeTestRule.setContent {
+            NightjarTheme {
+                SettingsScreen(
+                    onNavigateBack = {},
+                    timerViewModel = viewModel,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.settings_language_request_title))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        val startedIntent = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertNotNull(startedIntent)
+        assertEquals(Intent.ACTION_VIEW, startedIntent.action)
+        assertEquals(LANGUAGE_POLL_URL, startedIntent.dataString)
     }
 
     private fun fakeAppPinningController(

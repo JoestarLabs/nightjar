@@ -3,16 +3,21 @@ package com.bl4ckswordsman.nightjar.ui.screen
 import android.content.Context
 import android.os.CancellationSignal
 import android.os.PowerManager
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.LayoutDirection
 import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.data.TimerPreferences
 import com.bl4ckswordsman.nightjar.data.TimerPreferencesDataSource
@@ -21,6 +26,7 @@ import com.bl4ckswordsman.nightjar.data.TimerState
 import com.bl4ckswordsman.nightjar.security.DeviceAuthOutcome
 import com.bl4ckswordsman.nightjar.security.DeviceCredentialAuthenticator
 import com.bl4ckswordsman.nightjar.service.LockTimerService
+import com.bl4ckswordsman.nightjar.ui.components.EMERGENCY_SLIDER_THUMB_TAG
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
 import java.util.concurrent.Executor
@@ -28,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -344,5 +351,65 @@ class HomeScreenEmergencyUnlockTest {
         assertEquals(LockTimerService.ACTION_STOP, startedService.action)
         assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_FORCE_STOP, false))
         assertEquals(true, startedService.getBooleanExtra(LockTimerService.EXTRA_CREDENTIAL_VERIFIED, false))
+    }
+
+    @Test
+    fun slider_rtlLayout_swipingLeftTriggersUnlockStop() {
+        val fakeAuth = FakeDeviceCredentialAuthenticator(secure = true)
+        val vm = TimerViewModel(app, repository)
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                NightjarTheme {
+                    HomeScreen(
+                        viewModel = vm,
+                        onNavigateToSettings = {},
+                        deviceAuthenticator = fakeAuth,
+                    )
+                }
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(500L)
+
+        val lockedText = app.getString(R.string.btn_commitment_locked)
+        val lockedNode = composeTestRule.onNodeWithText(lockedText, useUnmergedTree = true)
+        lockedNode.performTouchInput { down(center) }
+        composeTestRule.mainClock.advanceTimeBy(5_100L)
+        lockedNode.performTouchInput { up() }
+        composeTestRule.mainClock.advanceTimeBy(1_000L)
+
+        composeTestRule.onNodeWithText(app.getString(R.string.sheet_emergency_unlock_title))
+            .assertIsDisplayed()
+
+        val thumbNode = composeTestRule.onNodeWithTag(EMERGENCY_SLIDER_THUMB_TAG)
+        val initialThumbLeft = thumbNode
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .left
+
+        thumbNode.performTouchInput {
+            down(center)
+            moveBy(Offset(-150f, 0f))
+        }
+        composeTestRule.mainClock.advanceTimeBy(100L)
+
+        val midThumbLeft = thumbNode
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .left
+        assertTrue(
+            "Expected RTL thumb to move left with leftward drag ($midThumbLeft < $initialThumbLeft)",
+            midThumbLeft < initialThumbLeft,
+        )
+
+        thumbNode.performTouchInput {
+            moveBy(Offset(-1_850f, 0f))
+            up()
+        }
+        composeTestRule.mainClock.advanceTimeBy(1_500L)
+
+        val startedService = shadowOf(app).nextStartedService
+        assertNotNull(startedService)
+        assertEquals(LockTimerService.ACTION_STOP, startedService.action)
     }
 }

@@ -6,8 +6,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.Icon
@@ -37,11 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.bl4ckswordsman.nightjar.R
 import com.bl4ckswordsman.nightjar.ui.feedback.HapticEvent
@@ -69,6 +75,7 @@ fun EmergencyUnlockSlider(
     val haptics = rememberNightjarHaptics()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val dragOffset = remember { Animatable(0f) }
     var lastHapticMilestone by remember { mutableIntStateOf(0) }
@@ -125,7 +132,7 @@ fun EmergencyUnlockSlider(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(maxPx) {
+                    .pointerInput(maxPx, isRtl) {
                         var currentDrag = 0f
                         detectHorizontalDragGestures(
                             onDragStart = {
@@ -174,7 +181,8 @@ fun EmergencyUnlockSlider(
                             },
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
-                                currentDrag = (currentDrag + dragAmount).coerceIn(0f, maxPx)
+                                val directionalDelta = if (isRtl) -dragAmount else dragAmount
+                                currentDrag = (currentDrag + directionalDelta).coerceIn(0f, maxPx)
                                 val target = currentDrag
                                 scope.launch {
                                     dragOffset.snapTo(target)
@@ -188,6 +196,7 @@ fun EmergencyUnlockSlider(
                 if (fraction > 0f) {
                     Box(
                         modifier = Modifier
+                            .align(Alignment.CenterStart)
                             .fillMaxHeight()
                             .width(with(density) { (dragOffset.value + 56.dp.toPx()).toDp() })
                             .clip(RoundedCornerShape(28.dp))
@@ -196,25 +205,40 @@ fun EmergencyUnlockSlider(
                 }
 
                 // Label Text
-                val labelText = if (fraction > 0.1f) {
+                val showArrow = fraction <= 0.1f
+                val labelText = if (!showArrow) {
                     stringResource(R.string.slider_release_to_cancel)
                 } else {
                     stringResource(R.string.slider_slide_to_stop)
                 }
 
-                Text(
-                    text = labelText,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = contentColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = 60.dp)
-                )
+                ) {
+                    Text(
+                        text = labelText,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = contentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (showArrow) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
 
                 // Drag Thumb Handle
                 Surface(
@@ -228,6 +252,7 @@ fun EmergencyUnlockSlider(
                         .padding(4.dp)
                         .offset { IntOffset(dragOffset.value.roundToInt(), 0) }
                         .size(48.dp)
+                        .testTag(EMERGENCY_SLIDER_THUMB_TAG)
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
@@ -241,6 +266,8 @@ fun EmergencyUnlockSlider(
         }
     }
 }
+
+internal const val EMERGENCY_SLIDER_THUMB_TAG = "emergency_slider_thumb"
 
 @Preview
 @Composable

@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name">Nightjar</string>
+    <!-- Brand name; do not translate. -->
+    <string name="app_name" translatable="false">Nightjar</string>
 
     <!-- Home Screen -->
     <string name="btn_start_timer">Start timer</string>
     <string name="btn_stop_timer">Stop timer</string>
+    <!-- Label shown on the main button while Commitment mode prevents casual cancellation. -->
     <string name="btn_commitment_locked">Timer locked</string>
     <string name="status_running">Timer running</string>
     <string name="status_idle">Ready</string>
@@ -47,30 +49,41 @@
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">App preferences &amp; permissions</string>
     <string name="settings_section_language">Language</string>
+    <!-- Shown when the app follows the device's system language. -->
     <string name="settings_language_system">System default</string>
-    <string name="settings_language_en">English</string>
-    <string name="settings_language_sv">Svenska</string>
+    <!-- Subtle link in Settings -> Language inviting users to vote or request languages on GitHub. -->
+    <string name="settings_language_request_title">Missing your language?</string>
+    <string name="settings_language_request_desc">Vote or request languages on GitHub</string>
     <string name="settings_section_permissions">Permissions</string>
     <string name="settings_perm_admin">Device administrator</string>
     <string name="settings_perm_admin_desc">Required to lock the screen when the timer ends (PIN/password unlock required)</string>
+    <!-- Short status label indicating Device Admin permission is granted. -->
     <string name="settings_perm_admin_enabled">Active</string>
     <string name="settings_perm_admin_disabled">Inactive — tap to activate</string>
     <string name="settings_perm_notification">Notifications</string>
     <string name="settings_perm_notification_desc">Show a countdown notification while the timer runs</string>
+    <!-- Short status label indicating a permission (e.g. notifications, overlay) is granted. -->
     <string name="settings_perm_enabled">Enabled</string>
     <string name="settings_perm_disabled">Disabled — tap to enable</string>
     <string name="settings_section_timer_behaviour">Timer behaviour</string>
+    <!-- Mode that prevents accidental timer cancellation by requiring a 5-second hold and unlock slider. -->
     <string name="settings_commitment_mode_title">Commitment mode</string>
     <string name="settings_commitment_mode_desc">Prevent accidental cancellation. Press &amp; hold the locked timer button for 5 seconds to reveal the emergency unlock slider.</string>
     <string name="settings_custom_presets_title">Timer presets</string>
     <string name="settings_custom_presets_desc">Configure the four quick-select durations</string>
     <string name="settings_section_about">About</string>
+    <!-- %1$s is the app version name (e.g. 0.1.0). -->
     <string name="settings_about_version">Version %1$s</string>
 
     <!-- Preset formatting -->
+    <!-- %1$d is a number of minutes shown on a compact preset chip (e.g. 15 min). -->
     <string name="preset_format_min">%1$d min</string>
-    <string name="preset_format_hour_one">1 hour</string>
-    <string name="preset_format_hour_many">%1$d hours</string>
+    <!-- Exact whole hours shown on a compact preset chip. Keep %1$d in all plural forms. -->
+    <plurals name="preset_format_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <!-- Compact hours and minutes chip label. %1$d is hours, %2$d is minutes (e.g. 1 h 30 m). -->
     <string name="preset_format_hour_min">%1$d h %2$d m</string>
 
     <!-- Custom Presets Dialog -->
@@ -86,6 +99,7 @@
     <string name="cd_back">Back</string>
 
     <!-- Sunset Mode -->
+    <!-- Feature name for the gradual fullscreen warning animation shown right before locking. -->
     <string name="settings_sunset_mode_title">Sunset warning</string>
     <string name="settings_sunset_mode_desc">Gradually covers the screen with an animation before locking</string>
     <string name="settings_sunset_animation_title">Sunset warning animation</string>
@@ -101,7 +115,11 @@
     <string name="settings_sunset_animation_preview_close">Close</string>
     <string name="settings_sunset_animation_preview_off_desc">Sunset warning animation is turned off.\nThe screen will lock directly when the timer ends.</string>
     <string name="settings_sunset_duration_title">Warning duration</string>
-    <string name="settings_sunset_duration_format">%1$d seconds</string>
+    <!-- Duration of the sunset warning animation. Keep %1$d in all plural forms. -->
+    <plurals name="settings_sunset_duration_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
     <string name="settings_sunset_audio_title">Sunset sound alert</string>
     <string name="settings_sunset_audio_desc">Play a gentle chime when the sunset warning begins</string>
     <string name="settings_perm_overlay">Display over other apps</string>
@@ -110,7 +128,8 @@
     <string name="dialog_overlay_body">To show the sunset warning or pinned-app lock shield over other apps, Nightjar needs permission to display over other apps. You will be redirected to Android Settings to enable it.</string>
     <string name="sunset_warning_text">Time is almost up!</string>
     <string name="settings_about_version_desc">Nightjar for Android</string>
-    <string name="settings_about_github">GitHub (JoestarLabs)</string>
+    <!-- Proper name of the GitHub organization; do not translate. -->
+    <string name="settings_about_github" translatable="false">GitHub (JoestarLabs)</string>
     <string name="settings_about_github_desc">Explore open-source projects on GitHub</string>
     <string name="settings_about_dependencies">Dependencies</string>
     <string name="settings_about_dependencies_desc">Open-source libraries used in the app</string>
@@ -120,7 +139,8 @@
     <string name="dependencies_title">Dependencies</string>
     <string name="dependencies_subtitle">Open-source libraries used in Nightjar</string>
     <string name="hint_commitment_hold_to_stop">Press &amp; hold for 5 seconds to reveal emergency unlock slider</string>
-    <string name="slider_slide_to_stop">Slide to emergency stop →</string>
+    <!-- Directional arrow icon is rendered separately in UI so RTL layouts mirror automatically. -->
+    <string name="slider_slide_to_stop">Slide to emergency stop</string>
     <string name="slider_release_to_cancel">Release to cancel</string>
     <string name="sheet_emergency_unlock_title">Emergency Stop Timer</string>
     <string name="sheet_emergency_unlock_desc">Commitment mode is active. Slide the track to override and stop the timer.</string>
@@ -137,12 +157,15 @@
     <string name="duration_picker_add_30m">+30m</string>
     <string name="duration_picker_clear">Clear</string>
     <string name="duration_picker_set">Set Timer</string>
+    <!-- Accessibility label; %1$s is Hours, Minutes, or Seconds. -->
     <string name="duration_picker_increment_cd">Increment %1$s</string>
+    <!-- Accessibility label; %1$s is Hours, Minutes, or Seconds. -->
     <string name="duration_picker_decrement_cd">Decrement %1$s</string>
 
     <!-- Kid-proofing: Device PIN & App Pinning Protection -->
     <string name="settings_require_pin_title">Require device PIN to stop</string>
     <string name="settings_require_pin_desc">Ask for your device PIN, pattern, or password after sliding to stop a committed timer</string>
+    <!-- Blocks Android screen-pinned apps with a fullscreen overlay shield when the timer expires. -->
     <string name="settings_pinned_protection_title">Pinned app protection</string>
     <string name="settings_pinned_protection_desc">Block pinned apps with a lock shield when the timer ends, and auto-unpin if Shizuku is authorized</string>
     <string name="auth_stop_timer_title">Stop locked timer</string>

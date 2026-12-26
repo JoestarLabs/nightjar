@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Écran d'accueil -->
+    <string name="btn_start_timer">Démarrer le minuteur</string>
+    <string name="btn_stop_timer">Arrêter le minuteur</string>
+    <string name="btn_commitment_locked">Minuteur verrouillé</string>
+    <string name="status_running">Minuteur actif</string>
+    <string name="status_idle">Prêt</string>
+    <string name="status_finished">Verrouillage de l\'écran…</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">Minuteur de verrouillage</string>
+    <string name="notification_channel_description">Affiche le compte à rebours avant le verrouillage de l\'écran</string>
+    <string name="notification_title">Verrouillage dans…</string>
+    <string name="notification_action_cancel">Annuler</string>
+    <string name="notification_finished">Verrouillage de l\'écran</string>
+    <string name="notification_alert_channel_name">Alertes du minuteur</string>
+    <string name="notification_alert_channel_description">Alerte unique lorsqu\'il reste 1 minute avant le verrouillage</string>
+    <string name="notification_alert_title">Verrouillage imminent</string>
+    <string name="notification_alert_one_minute">1 minute restante — l\'écran va bientôt se verrouiller</string>
+
+    <!-- Administrateur de l'appareil -->
+    <string name="device_admin_label">Verrouillage d\'écran Nightjar</string>
+    <string name="device_admin_description">
+        Requis pour verrouiller l\'écran à la fin du minuteur. Notez que cette méthode exigera votre code PIN ou mot de passe lors du premier déverrouillage après le verrouillage.
+    </string>
+    <string name="device_admin_explanation">Permet à Nightjar de verrouiller l\'écran à la fin du minuteur.</string>
+
+    <!-- Boîtes de dialogue d'autorisation -->
+    <string name="dialog_notification_title">Autoriser les notifications</string>
+    <string name="dialog_notification_body">
+        Nightjar doit afficher une notification persistante pendant que le minuteur fonctionne
+        afin d\'assurer un décompte fiable en arrière-plan.
+    </string>
+    <string name="dialog_admin_title">Activer l\'administrateur de l\'appareil</string>
+    <string name="dialog_admin_body">
+        Pour verrouiller votre écran à la fin du minuteur, Nightjar doit être activé comme administrateur de l\'appareil. Le déverrouillage après un verrouillage exigera votre code PIN, schéma ou mot de passe plutôt que la biométrie.
+    </string>
+    <string name="dialog_btn_allow">Autoriser</string>
+    <string name="dialog_btn_open_settings">Ouvrir les paramètres</string>
+    <string name="dialog_btn_not_now">Plus tard</string>
+
+    <!-- Paramètres -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_subtitle">Préférences et autorisations</string>
+    <string name="settings_section_language">Langue</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_language_request_title">Votre langue manque ?</string>
+    <string name="settings_language_request_desc">Votez ou demandez des langues sur GitHub</string>
+    <string name="settings_section_permissions">Autorisations</string>
+    <string name="settings_perm_admin">Administrateur de l\'appareil</string>
+    <string name="settings_perm_admin_desc">Requis pour verrouiller l\'écran à la fin (PIN/mot de passe requis au déverrouillage)</string>
+    <string name="settings_perm_admin_enabled">Actif</string>
+    <string name="settings_perm_admin_disabled">Inactif — appuyez pour activer</string>
+    <string name="settings_perm_notification">Notifications</string>
+    <string name="settings_perm_notification_desc">Afficher le compte à rebours pendant l\'exécution du minuteur</string>
+    <string name="settings_perm_enabled">Activé</string>
+    <string name="settings_perm_disabled">Désactivé — appuyez pour activer</string>
+    <string name="settings_section_timer_behaviour">Comportement du minuteur</string>
+    <string name="settings_commitment_mode_title">Mode engagement</string>
+    <string name="settings_commitment_mode_desc">Empêche les annulations accidentelles. Maintenez le bouton verrouillé pendant 5 secondes pour afficher le curseur d\'arrêt d\'urgence.</string>
+    <string name="settings_custom_presets_title">Préréglages du minuteur</string>
+    <string name="settings_custom_presets_desc">Configurer les quatre durées de sélection rapide</string>
+    <string name="settings_section_about">À propos</string>
+    <string name="settings_about_version">Version %1$s</string>
+
+    <!-- Format des préréglages -->
+    <string name="preset_format_min">%1$d min</string>
+    <plurals name="preset_format_hours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d d\'heures</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <string name="preset_format_hour_min">%1$d h %2$d m</string>
+
+    <!-- Dialogue des préréglages -->
+    <string name="dialog_presets_title">Personnaliser les préréglages</string>
+    <string name="dialog_presets_help">Saisissez la durée de chaque préréglage en minutes (1 à 120) :</string>
+    <string name="dialog_btn_save">Enregistrer</string>
+    <string name="dialog_invalid_input">Veuillez saisir des nombres entre 1 et 120</string>
+
+    <!-- Descriptions d'accessibilité -->
+    <string name="cd_timer_dial">Cadran de durée — glissez pour ajuster</string>
+    <string name="cd_lock_icon">Verrouiller</string>
+    <string name="cd_settings_icon">Paramètres</string>
+    <string name="cd_back">Retour</string>
+
+    <!-- Mode crépuscule -->
+    <string name="settings_sunset_mode_title">Avertissement crépuscule</string>
+    <string name="settings_sunset_mode_desc">Recouvre progressivement l\'écran d\'une animation avant le verrouillage</string>
+    <string name="settings_sunset_animation_title">Animation d\'avertissement</string>
+    <string name="settings_sunset_animation_fluid_liquid">Liquide fluide (par défaut)</string>
+    <string name="settings_sunset_animation_classic_wave">Vague classique</string>
+    <string name="settings_sunset_animation_material_shapes">Formes Material</string>
+    <string name="settings_sunset_animation_snowflakes">Flocons de neige</string>
+    <string name="settings_sunset_animation_aurora">Aurore</string>
+    <string name="settings_sunset_animation_off">Désactivée</string>
+    <string name="settings_sunset_animation_preview">Aperçu</string>
+    <string name="settings_sunset_animation_preview_cd">Prévisualiser l\'animation d\'avertissement</string>
+    <string name="settings_sunset_animation_preview_apply">Appliquer</string>
+    <string name="settings_sunset_animation_preview_close">Fermer</string>
+    <string name="settings_sunset_animation_preview_off_desc">L\'animation d\'avertissement est désactivée.\nL\'écran se verrouillera directement à la fin du minuteur.</string>
+    <string name="settings_sunset_duration_title">Durée de l\'avertissement</string>
+    <plurals name="settings_sunset_duration_seconds">
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d de secondes</item>
+        <item quantity="other">%1$d secondes</item>
+    </plurals>
+    <string name="settings_sunset_audio_title">Alerte sonore</string>
+    <string name="settings_sunset_audio_desc">Joue un carillon doux au début de l\'avertissement</string>
+    <string name="settings_perm_overlay">Superposer aux autres apps</string>
+    <string name="settings_perm_overlay_desc">Requis pour afficher l\'avertissement crépuscule et l\'écran de blocage pour apps épinglées</string>
+    <string name="dialog_overlay_title">Activer la superposition</string>
+    <string name="dialog_overlay_body">Pour afficher l\'avertissement crépuscule ou le bouclier des apps épinglées au-dessus d\'autres applications, Nightjar doit être autorisé à se superposer aux autres apps. Vous allez être redirigé vers les paramètres Android.</string>
+    <string name="sunset_warning_text">Le temps est presque écoulé !</string>
+    <string name="settings_about_version_desc">Nightjar pour Android</string>
+    <string name="settings_about_github_desc">Découvrir des projets open source sur GitHub</string>
+    <string name="settings_about_dependencies">Dépendances</string>
+    <string name="settings_about_dependencies_desc">Bibliothèques open source utilisées dans l\'app</string>
+    <string name="settings_about_debug_info">Copier les infos de débogage</string>
+    <string name="settings_about_debug_info_desc">Copie les infos de l\'appareil, de l\'OS et de l\'app pour les rapports de bug</string>
+    <string name="settings_about_debug_info_copied">Infos de débogage copiées dans le presse-papiers</string>
+    <string name="dependencies_title">Dépendances</string>
+    <string name="dependencies_subtitle">Bibliothèques open source utilisées dans Nightjar</string>
+    <string name="hint_commitment_hold_to_stop">Maintenez pendant 5 secondes pour afficher le curseur d\'arrêt d\'urgence</string>
+    <string name="slider_slide_to_stop">Glisser pour arrêt d\'urgence</string>
+    <string name="slider_release_to_cancel">Relâcher pour annuler</string>
+    <string name="sheet_emergency_unlock_title">Arrêt d\'urgence</string>
+    <string name="sheet_emergency_unlock_desc">Le mode engagement est actif. Faites glisser le curseur pour arrêter le minuteur.</string>
+    <string name="sheet_emergency_unlock_pin_desc">Le mode engagement est actif. Faites glisser et saisissez votre code PIN, schéma ou mot de passe pour arrêter le minuteur.</string>
+
+    <!-- Sélecteur de durée -->
+    <string name="duration_picker_title">Durée personnalisée</string>
+    <string name="duration_picker_hours">Heures</string>
+    <string name="duration_picker_minutes">Minutes</string>
+    <string name="duration_picker_seconds">Secondes</string>
+    <string name="duration_picker_add_1m">+1m</string>
+    <string name="duration_picker_add_5m">+5m</string>
+    <string name="duration_picker_add_15m">+15m</string>
+    <string name="duration_picker_add_30m">+30m</string>
+    <string name="duration_picker_clear">Effacer</string>
+    <string name="duration_picker_set">Définir le minuteur</string>
+    <string name="duration_picker_increment_cd">Augmenter %1$s</string>
+    <string name="duration_picker_decrement_cd">Diminuer %1$s</string>
+
+    <!-- Protection parentale -->
+    <string name="settings_require_pin_title">Exiger le PIN pour arrêter</string>
+    <string name="settings_require_pin_desc">Demande votre code PIN, schéma ou mot de passe après avoir glissé pour arrêter un minuteur engagé</string>
+    <string name="settings_pinned_protection_title">Protection des apps épinglées</string>
+    <string name="settings_pinned_protection_desc">Bloque les apps épinglées avec un écran bouclier à la fin du minuteur et désépingle automatiquement si Shizuku est autorisé</string>
+    <string name="auth_stop_timer_title">Arrêter le minuteur verrouillé</string>
+    <string name="auth_stop_timer_subtitle">Confirmez votre code PIN, schéma ou mot de passe</string>
+    <string name="dialog_no_device_lock_title">Aucun verrouillage d\'écran</string>
+    <string name="dialog_no_device_lock_body">Définissez un code PIN, schéma ou mot de passe dans les paramètres Android avant de l\'exiger pour arrêter un minuteur verrouillé.</string>
+    <string name="settings_perm_shizuku">Shizuku (optionnel)</string>
+    <string name="settings_perm_shizuku_desc">Permet à Nightjar de désépingler automatiquement les apps à la fin du minuteur</string>
+    <string name="settings_perm_shizuku_authorized">Autorisé — désépinglage auto actif</string>
+    <string name="settings_perm_shizuku_permission_required">En cours — appuyez pour autoriser</string>
+    <string name="settings_perm_shizuku_not_running">Installé — appuyez pour ouvrir Shizuku</string>
+    <string name="settings_perm_shizuku_not_installed">Non installé — le bouclier nécessite “Superposer aux autres apps”</string>
+    <string name="dialog_shizuku_title">Intégration optionnelle Shizuku</string>
+    <string name="dialog_shizuku_body">Nightjar peut protéger les apps épinglées avec un écran de blocage plein écran dès que vous accordez “Superposer aux autres apps” — sans root ni ADB.\n\nSi vous souhaitez aussi que Nightjar désépingle automatiquement les apps et verrouille directement sur l\'écran PIN, installez et démarrez Shizuku (via débogage sans fil ou root), puis autorisez Nightjar ici.</string>
+    <string name="dialog_shizuku_body_active">Shizuku est actif et autorisé. Lorsque le minuteur expire pendant qu\'une app est épinglée, Nightjar la désépingle automatiquement et verrouille l\'écran.</string>
+    <string name="dialog_shizuku_learn_more">Obtenir Shizuku</string>
+    <string name="pinned_shield_title">Temps écoulé</string>
+    <string name="pinned_shield_desc">Désépinglez cette app pour verrouiller l\'appareil.</string>
+    <string name="pinned_shield_lock_btn">Verrouiller l\'écran</string>
+    <string name="status_pinned_shield">Temps écoulé — désépinglez l\'app</string>
+    <string name="notification_pinned_shield_title">Temps écoulé</string>
+    <string name="notification_pinned_shield_text">Désépinglez l\'app pour verrouiller l\'écran</string>
+    <string name="notification_lock_failed_title">Impossible de verrouiller l\'écran</string>
+    <string name="notification_lock_failed_text">Vérifiez que l\'administrateur de l\'appareil est toujours activé dans Nightjar</string>
+    <string name="notification_shield_unavailable_title">Bouclier de verrouillage indisponible</string>
+    <string name="notification_shield_unavailable_text">Autorisez “Superposer aux autres apps” pour bloquer les apps épinglées. Désépinglez pour verrouiller l\'écran.</string>
+</resources>

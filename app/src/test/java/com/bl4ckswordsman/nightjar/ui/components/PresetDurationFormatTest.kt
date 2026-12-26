@@ -21,11 +21,11 @@ class PresetDurationFormatTest {
     @Test
     fun testExactHours() {
         // 1 hour exactly
-        assertEquals(PresetDurationFormat.HourOne, getPresetDurationFormat(3600L))
+        assertEquals(PresetDurationFormat.Hours(1L), getPresetDurationFormat(3600L))
 
         // Multiple hours exactly
-        assertEquals(PresetDurationFormat.HourMany(2L), getPresetDurationFormat(7200L))
-        assertEquals(PresetDurationFormat.HourMany(5L), getPresetDurationFormat(18000L))
+        assertEquals(PresetDurationFormat.Hours(2L), getPresetDurationFormat(7200L))
+        assertEquals(PresetDurationFormat.Hours(5L), getPresetDurationFormat(18000L))
     }
 
     @Test
