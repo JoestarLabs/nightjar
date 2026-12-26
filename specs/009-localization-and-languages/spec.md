@@ -34,15 +34,15 @@ Ship complete, idiomatic translations alongside existing `en` (default) and `sv`
 
 ### FR-4: Pluralization, Numeral Formatting & RTL Hardening
 - Migrate `preset_format_hour_one` / `preset_format_hour_many` to `<plurals name="preset_format_hours">` and `settings_sunset_duration_format` to `<plurals name="settings_sunset_duration_seconds">`, including `%1$d` in all plural forms (including `one`).
-- Make `EmergencyUnlockSlider` drag gesture delta, progress fill alignment, and thumb offset RTL-aware via `LocalLayoutDirection.current == LayoutDirection.Rtl`.
+- Make `EmergencyUnlockSlider` drag gesture delta RTL-aware via `LocalLayoutDirection.current == LayoutDirection.Rtl` and rely on Compose's direction-aware `Modifier.offset` and `Alignment.CenterStart` for progress fill and thumb movement.
 - Remove the hardcoded `→` arrow from `slider_slide_to_stop` and render `Icons.AutoMirrored.Rounded.ArrowForward` inline so RTL layouts mirror cleanly.
 - Format `TimerText` countdown digits explicitly with `Locale.ROOT` so tabular numerals render consistently across all locales.
 
 ### FR-5: Crowdsourcing Readiness & Automated Integrity Guards
 - Mark non-translatable resources (`app_name`, `settings_about_github`, debug `app_name`) with `translatable="false"` and delete the redundant `app/src/debug/res/values-sv/strings.xml`.
 - Add concise XML translator comments above ambiguous strings and format specifiers in default `values/strings.xml`.
-- Configure Android Lint translation checks (`error` on `ExtraTranslation`, `StringFormatInvalid`, `StringFormatMatches`, `ImpliedQuantity`; `warning` on `MissingTranslation` for partial future crowdsourced PRs).
-- Add `LocalizationIntegrityTest` enforcing 100% key parity, zero orphan keys, zero duplicated `translatable="false"` keys, exact format-specifier parity, and valid `<plurals>` structure across all bundled locales.
+- Configure Android Lint translation checks (`error` on `ExtraTranslation`, `StringFormatInvalid`, `StringFormatMatches`, `ImpliedQuantity`; `warning` on `MissingTranslation` so completeness policy is governed in a single place by `LocalizationIntegrityTest`).
+- Bundled catalogs must be 100% complete: add `LocalizationIntegrityTest` enforcing full key parity, zero orphan keys, zero duplicated `translatable="false"` keys, exact format-specifier parity, and valid `<plurals>` structure across all bundled locales in CI (`testDebugUnitTest`). (If partial crowdsourced drafts are ever allowed later, add an explicit exception list in `LocalizationIntegrityTest`.)
 - Document architecture, PR contribution flow, and a ready-to-use **Hosted Weblate** setup guide in `docs/localization.md`.
 
 ## Non-Goals

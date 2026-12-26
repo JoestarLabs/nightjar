@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.CancellationSignal
 import android.os.PowerManager
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,10 +12,10 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.LayoutDirection
 import com.bl4ckswordsman.nightjar.R
@@ -25,6 +26,7 @@ import com.bl4ckswordsman.nightjar.data.TimerState
 import com.bl4ckswordsman.nightjar.security.DeviceAuthOutcome
 import com.bl4ckswordsman.nightjar.security.DeviceCredentialAuthenticator
 import com.bl4ckswordsman.nightjar.service.LockTimerService
+import com.bl4ckswordsman.nightjar.ui.components.EMERGENCY_SLIDER_THUMB_TAG
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
 import java.util.concurrent.Executor
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -378,10 +381,31 @@ class HomeScreenEmergencyUnlockTest {
         composeTestRule.onNodeWithText(app.getString(R.string.sheet_emergency_unlock_title))
             .assertIsDisplayed()
 
-        composeTestRule.onNodeWithText(app.getString(R.string.slider_slide_to_stop))
-            .performTouchInput {
-                swipeLeft(startX = right, endX = right - 2_000f, durationMillis = 300L)
-            }
+        val thumbNode = composeTestRule.onNodeWithTag(EMERGENCY_SLIDER_THUMB_TAG)
+        val initialThumbLeft = thumbNode
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .left
+
+        thumbNode.performTouchInput {
+            down(center)
+            moveBy(Offset(-150f, 0f))
+        }
+        composeTestRule.mainClock.advanceTimeBy(100L)
+
+        val midThumbLeft = thumbNode
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .left
+        assertTrue(
+            "Expected RTL thumb to move left with leftward drag ($midThumbLeft < $initialThumbLeft)",
+            midThumbLeft < initialThumbLeft,
+        )
+
+        thumbNode.performTouchInput {
+            moveBy(Offset(-1_850f, 0f))
+            up()
+        }
         composeTestRule.mainClock.advanceTimeBy(1_500L)
 
         val startedService = shadowOf(app).nextStartedService

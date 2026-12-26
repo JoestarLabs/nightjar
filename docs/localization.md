@@ -27,14 +27,14 @@ Users can vote for or request additional languages in [GitHub Discussion #82](ht
   - `NightjarApp` and `TimerNotificationFactory` share `AppLocaleHelper.createLocalizedContext(context)` to preserve full `LocaleList` fallback chains and keep notification channels updated when the app or system language changes.
 - **Plurals & RTL Safety**:
   - Duration labels use Android `<plurals>` (`preset_format_hours`, `settings_sunset_duration_seconds`) with `%1$d` in every quantity form so languages with >2 plural categories (Russian, Arabic, Polish, etc.) work correctly.
-  - `EmergencyUnlockSlider` mirrors drag direction, progress fill alignment, thumb offset, and its auto-mirrored arrow icon in RTL layouts.
+  - `EmergencyUnlockSlider` handles RTL drag direction via `LocalLayoutDirection` and relies on Compose's direction-aware `Modifier.offset`, `Alignment.CenterStart`, and `Icons.AutoMirrored.Rounded.ArrowForward`.
   - `TimerText` formats tabular countdown digits explicitly with `Locale.ROOT`.
 - **Non-translatable Keys & Translator Notes**:
   - Brand/proper-name strings use `translatable="false"` in `values/strings.xml`.
   - Ambiguous UI strings and placeholders include concise XML comments directly above them (automatically surfaced by tools like Weblate).
 - **Automated Guards**:
-  - Android Lint enforces `ExtraTranslation`, `StringFormatInvalid`, `StringFormatMatches`, and `ImpliedQuantity` as errors (with `MissingTranslation` as a warning so future partial crowdsourced PRs are easy to integrate).
-  - `LocalizationIntegrityTest` verifies 100% key parity, zero orphan keys, zero duplicated `translatable="false"` entries, exact placeholder parity, and valid `<plurals>` structure across every bundled locale.
+  - Android Lint enforces `ExtraTranslation`, `StringFormatInvalid`, `StringFormatMatches`, and `ImpliedQuantity` as errors, and keeps `MissingTranslation` as a warning so completeness policy lives in one place.
+  - Bundled catalogs must be **100% complete** — `LocalizationIntegrityTest` enforces full key parity, zero orphan keys, zero duplicated `translatable="false"` entries, exact placeholder parity, and valid `<plurals>` structure across every bundled locale in CI (`testDebugUnitTest`). (If partial crowdsourced drafts are ever allowed later, add an explicit exception list in `LocalizationIntegrityTest`.)
 
 ## Contributing a Translation via Pull Request
 
@@ -61,5 +61,9 @@ Nightjar's resource layout is ready for **Hosted Weblate** (free Libre tier for 
    - **Monolingual base language file**: `app/src/main/res/values/strings.xml`
    - **Language code style**: Android resource qualifiers (with BCP-47 for script tags such as `b+zh+Hans`)
 3. Enable Weblate's **GitHub pull request** integration (rebase/squash workflow) so translations arrive as regular PRs checked by CI (`lintDebug`, `testDebugUnitTest`, and `LocalizationIntegrityTest`).
-4. *(Optional)* Add a second component for store listings using **File mask** `fastlane/metadata/android/*/*.txt` (monolingual base `en-US`) and enable Weblate's length limits (`title.txt` ≤ 50, `short_description.txt` ≤ 80, `full_description.txt` ≤ 4000) to match `.github/scripts/check-fdroid-hygiene.py`.
+4. *(Optional)* Add one Weblate component per store-listing file (Weblate allows only a single `*` language wildcard per file mask), using **File format**: `Plain text` and **Monolingual base**: `en-US`:
+   - **Title**: `fastlane/metadata/android/*/title.txt` (base: `fastlane/metadata/android/en-US/title.txt`, max length 50)
+   - **Short description**: `fastlane/metadata/android/*/short_description.txt` (base: `fastlane/metadata/android/en-US/short_description.txt`, max length 80)
+   - **Full description**: `fastlane/metadata/android/*/full_description.txt` (base: `fastlane/metadata/android/en-US/full_description.txt`, max length 4000)
+   These length limits match `.github/scripts/check-fdroid-hygiene.py`.
 5. Once Weblate is live, either remove `LANGUAGE_POLL_URL` / the request row in `SettingsScreen.kt` or repoint it to the Weblate project URL.
