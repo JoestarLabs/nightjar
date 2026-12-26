@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -227,6 +228,7 @@ fun EmergencyUnlockSlider(
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (showArrow) {
                         Icon(
@@ -248,11 +250,9 @@ fun EmergencyUnlockSlider(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(4.dp)
-                        .offset {
-                            val offsetX = dragOffset.value.roundToInt()
-                            IntOffset(if (isRtl) -offsetX else offsetX, 0)
-                        }
+                        .offset { IntOffset(dragOffset.value.roundToInt(), 0) }
                         .size(48.dp)
+                        .testTag(EMERGENCY_SLIDER_THUMB_TAG)
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
@@ -266,6 +266,8 @@ fun EmergencyUnlockSlider(
         }
     }
 }
+
+internal const val EMERGENCY_SLIDER_THUMB_TAG = "emergency_slider_thumb"
 
 @Preview
 @Composable
