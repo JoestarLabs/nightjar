@@ -39,7 +39,6 @@ import com.bl4ckswordsman.nightjar.service.ShizukuStatus
 import com.bl4ckswordsman.nightjar.ui.components.EMERGENCY_SLIDER_THUMB_TAG
 import com.bl4ckswordsman.nightjar.ui.components.EmergencyUnlockSlider
 import com.bl4ckswordsman.nightjar.ui.screen.HomeScreen
-import com.bl4ckswordsman.nightjar.ui.screen.LANGUAGE_POLL_URL
 import com.bl4ckswordsman.nightjar.ui.screen.SettingsScreen
 import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
 import com.bl4ckswordsman.nightjar.viewmodel.TimerViewModel
@@ -258,7 +257,7 @@ class LocalizationInstrumentedTest {
             it.action == Intent.ACTION_VIEW
         }
         assertNotNull(pollIntent)
-        assertEquals(LANGUAGE_POLL_URL, pollIntent?.dataString)
+        assertEquals("https://github.com/JoestarLabs/nightjar/discussions/82", pollIntent?.dataString)
     }
 
     private class InMemoryPreferencesDataStore(
