@@ -434,7 +434,7 @@ class SettingsScreenTest {
         val startedIntent = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
         assertNotNull(startedIntent)
         assertEquals(Intent.ACTION_VIEW, startedIntent.action)
-        assertEquals(LANGUAGE_POLL_URL, startedIntent.dataString)
+        assertEquals("https://github.com/JoestarLabs/nightjar/discussions/82", startedIntent.dataString)
     }
 
     private fun fakeAppPinningController(
