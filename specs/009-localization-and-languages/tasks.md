@@ -9,3 +9,5 @@
 - [x] T007 Add `AppLocaleHelperTest.kt` and `LocalizationIntegrityTest.kt`; update `PresetDurationFormatTest.kt`, `SettingsScreenTest.kt`, and `HomeScreenEmergencyUnlockTest.kt` (RTL test).
 - [x] T008 Add `docs/localization.md` (contributor + Hosted Weblate setup guide) and update `README.md`.
 - [x] T009 Verify `lintDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, generated `_generated_res_locale_config.xml`, `check-fdroid-hygiene.py`, `assembleRelease`, and zero overlap with PR #84.
+- [x] T010 Add instrumented Compose UI tests in `app/src/androidTest/java/com/bl4ckswordsman/nightjar/LocalizationInstrumentedTest.kt` covering RTL `EmergencyUnlockSlider`/`HomeScreen` unlock and `SettingsScreen` language/language-request workflows, and verify compilation via `./gradlew compileDebugAndroidTestKotlin`.
+- [ ] T011 Run `./gradlew connectedAndroidTest` on an Android 13+ (API 33+) device or emulator to execute `LocalizationInstrumentedTest` and update Constitution Principle IV in `plan.md` to `PASS` before merging.
