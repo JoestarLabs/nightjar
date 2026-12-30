@@ -123,6 +123,20 @@ internal fun applyServiceCountdownLimit(
 }
 
 /**
+ * Clamps [snapshot] against the highest progress and lowest remaining seconds already shown
+ * for the current countdown so backward wall-clock adjustments cannot regress either value
+ * or make progress disagree with the retained remaining seconds.
+ */
+internal fun applyMonotonicCountdownBounds(
+    snapshot: SunsetCountdownSnapshot,
+    maxProgress: Float,
+    minRemaining: Long,
+): SunsetCountdownSnapshot = snapshot.copy(
+    progress = maxOf(snapshot.progress, maxProgress),
+    displayRemaining = minOf(snapshot.displayRemaining, minRemaining),
+)
+
+/**
  * Returns true when no VSync frame has arrived for at least [stallThresholdMs]
  * on a monotonic clock.
  */
@@ -202,6 +216,12 @@ internal fun rememberSunsetCountdownState(
     val serviceRemainingLimit = remember(startedAtMillis, totalSeconds) {
         mutableLongStateOf(Long.MAX_VALUE)
     }
+    val maxProgress = remember(startedAtMillis, totalSeconds) {
+        mutableFloatStateOf(0f)
+    }
+    val minRemaining = remember(startedAtMillis, totalSeconds) {
+        mutableLongStateOf(Long.MAX_VALUE)
+    }
 
     val continuousProgress = remember {
         mutableFloatStateOf(
@@ -231,9 +251,16 @@ internal fun rememberSunsetCountdownState(
                 serviceRemainingLimit = updatedLimit,
                 totalSeconds = totalSeconds,
             )
-            elapsedSeconds.floatValue = bounded.elapsedSeconds
-            continuousProgress.floatValue = maxOf(continuousProgress.floatValue, bounded.progress)
-            displayRemaining.longValue = minOf(displayRemaining.longValue, bounded.displayRemaining)
+            val monotonic = applyMonotonicCountdownBounds(
+                snapshot = bounded,
+                maxProgress = maxProgress.floatValue,
+                minRemaining = minRemaining.longValue,
+            )
+            maxProgress.floatValue = monotonic.progress
+            minRemaining.longValue = monotonic.displayRemaining
+            elapsedSeconds.floatValue = monotonic.elapsedSeconds
+            continuousProgress.floatValue = monotonic.progress
+            displayRemaining.longValue = monotonic.displayRemaining
         }
     }
 
@@ -267,7 +294,6 @@ internal fun rememberSunsetCountdownState(
                 true
             }
         } else {
-            var shownRemaining = remainingSeconds.coerceAtLeast(0L)
             runOverlayFrameLoop { _, isFallback ->
                 val now = System.currentTimeMillis()
                 val bounded = applyServiceCountdownLimit(
@@ -275,12 +301,18 @@ internal fun rememberSunsetCountdownState(
                     serviceRemainingLimit = serviceRemainingLimit.longValue,
                     totalSeconds = totalSeconds,
                 )
-                elapsedSeconds.floatValue = bounded.elapsedSeconds
-                continuousProgress.floatValue = bounded.progress
-                shownRemaining = minOf(shownRemaining, bounded.displayRemaining)
-                displayRemaining.longValue = shownRemaining
+                val monotonic = applyMonotonicCountdownBounds(
+                    snapshot = bounded,
+                    maxProgress = maxProgress.floatValue,
+                    minRemaining = minRemaining.longValue,
+                )
+                maxProgress.floatValue = monotonic.progress
+                minRemaining.longValue = monotonic.displayRemaining
+                elapsedSeconds.floatValue = monotonic.elapsedSeconds
+                continuousProgress.floatValue = monotonic.progress
+                displayRemaining.longValue = monotonic.displayRemaining
                 recordDebugHeartbeat(isFallback)
-                bounded.progress < 1f
+                monotonic.progress < 1f
             }
         }
     }

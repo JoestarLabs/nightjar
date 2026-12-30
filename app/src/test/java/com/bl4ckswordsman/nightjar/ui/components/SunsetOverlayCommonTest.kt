@@ -127,6 +127,48 @@ class SunsetOverlayCommonTest {
     }
 
     @Test
+    fun `applyMonotonicCountdownBounds keeps progress consistent with retained remaining seconds`() {
+        val start = 1_795_000_000_000L
+        val totalSeconds = 10L
+
+        // Advance to 5001ms: progress = 0.5001, remaining = 5
+        val first = applyMonotonicCountdownBounds(
+            snapshot = computeCountdownSnapshot(nowMs = start + 5_001L, startedAtMillis = start, totalSeconds = totalSeconds),
+            maxProgress = 0f,
+            minRemaining = Long.MAX_VALUE,
+        )
+        assertEquals(0.5001f, first.progress, 0.0001f)
+        assertEquals(5L, first.displayRemaining)
+
+        // Backward wall-clock jump to 4001ms: progress must not fall back to 0.4001 while remaining stays 5
+        val afterBackwardJump = applyMonotonicCountdownBounds(
+            snapshot = computeCountdownSnapshot(nowMs = start + 4_001L, startedAtMillis = start, totalSeconds = totalSeconds),
+            maxProgress = first.progress,
+            minRemaining = first.displayRemaining,
+        )
+        assertEquals(0.5001f, afterBackwardJump.progress, 0.0001f)
+        assertEquals(5L, afterBackwardJump.displayRemaining)
+
+        // Forward progress resumes normally once wall clock surpasses previous high-water mark
+        val resumed = applyMonotonicCountdownBounds(
+            snapshot = computeCountdownSnapshot(nowMs = start + 6_200L, startedAtMillis = start, totalSeconds = totalSeconds),
+            maxProgress = afterBackwardJump.progress,
+            minRemaining = afterBackwardJump.displayRemaining,
+        )
+        assertEquals(0.62f, resumed.progress, 0.0001f)
+        assertEquals(4L, resumed.displayRemaining)
+
+        // Resetting bounds for a new countdown starts cleanly from 0f / totalSeconds
+        val restarted = applyMonotonicCountdownBounds(
+            snapshot = computeCountdownSnapshot(nowMs = start + 100L, startedAtMillis = start, totalSeconds = totalSeconds),
+            maxProgress = 0f,
+            minRemaining = Long.MAX_VALUE,
+        )
+        assertEquals(0.01f, restarted.progress, 0.0001f)
+        assertEquals(10L, restarted.displayRemaining)
+    }
+
+    @Test
     fun `shouldUseFallbackFrame respects stall threshold`() {
         assertFalse(shouldUseFallbackFrame(nowMs = 1_249L, lastVsyncMs = 1_000L, stallThresholdMs = 250L))
         assertTrue(shouldUseFallbackFrame(nowMs = 1_250L, lastVsyncMs = 1_000L, stallThresholdMs = 250L))
