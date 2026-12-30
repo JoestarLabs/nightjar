@@ -2,9 +2,8 @@ package com.bl4ckswordsman.nightjar.service
 
 import android.content.Context
 import android.graphics.PixelFormat
-import android.hardware.display.DisplayManager
 import android.util.Log
-import android.view.Display
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -25,24 +24,7 @@ import com.bl4ckswordsman.nightjar.ui.theme.NightjarTheme
  */
 class PinnedLockShieldManager(private val context: Context) {
 
-    private val windowContext: Context by lazy {
-        val displayManager = context.getSystemService(DisplayManager::class.java)
-        val defaultDisplay = displayManager?.getDisplay(Display.DEFAULT_DISPLAY)
-        if (defaultDisplay != null) {
-            context.createWindowContext(
-                defaultDisplay,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                null
-            )
-        } else {
-            context
-        }
-    }
-
-    private val windowManager: WindowManager by lazy {
-        windowContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    }
-
+    private var activeWindowManager: WindowManager? = null
     private var composeView: ComposeView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var lifecycleOwner: ServiceLifecycleOwner? = null
@@ -54,10 +36,13 @@ class PinnedLockShieldManager(private val context: Context) {
     fun show(onLockScreenClick: () -> Unit): Boolean {
         if (composeView != null) return true
 
-        val owner = ServiceLifecycleOwner()
-        owner.start()
+        val windowCtx = resolveOverlayWindowContext(context)
+        val wm = windowCtx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-        val view = ComposeView(windowContext).apply {
+        val owner = ServiceLifecycleOwner()
+        owner.create()
+
+        val view = ComposeView(windowCtx).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             fitsSystemWindows = false
             setViewTreeLifecycleOwner(owner)
@@ -69,13 +54,24 @@ class PinnedLockShieldManager(private val context: Context) {
                 }
             }
         }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                owner.resume()
+            }
+
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
 
         val params = createLayoutParams()
         return try {
-            windowManager.addView(view, params)
+            wm.addView(view, params)
+            if (view.isAttachedToWindow) {
+                owner.resume()
+            }
             this.lifecycleOwner = owner
             this.composeView = view
             this.layoutParams = params
+            this.activeWindowManager = wm
             true
         } catch (e: Exception) {
             Log.w(TAG, "Failed to attach pinned lock shield overlay", e)
@@ -89,7 +85,9 @@ class PinnedLockShieldManager(private val context: Context) {
         val view = composeView ?: return
         val params = layoutParams ?: return
         try {
-            windowManager.updateViewLayout(view, params)
+            activeWindowManager?.updateViewLayout(view, params)
+            view.requestLayout()
+            view.invalidate()
         } catch (e: Exception) {
             Log.w(TAG, "Failed to update pinned lock shield layout", e)
         }
@@ -98,11 +96,13 @@ class PinnedLockShieldManager(private val context: Context) {
     /** Removes the shield overlay window and tears down its lifecycle owner. */
     fun dismiss() {
         val view = composeView ?: return
+        val wm = activeWindowManager
         composeView = null
         layoutParams = null
+        activeWindowManager = null
 
         try {
-            windowManager.removeView(view)
+            wm?.removeView(view)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to remove pinned lock shield overlay", e)
         }
@@ -111,21 +111,25 @@ class PinnedLockShieldManager(private val context: Context) {
         lifecycleOwner = null
     }
 
-    private fun createLayoutParams(): WindowManager.LayoutParams {
+    internal fun createLayoutParams(): WindowManager.LayoutParams {
         return WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.OPAQUE,
         ).apply {
+            title = SHIELD_WINDOW_TITLE
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "PinnedLockShieldManager"
+        const val SHIELD_WINDOW_TITLE = "NightjarPinnedLockShield"
     }
 }
+

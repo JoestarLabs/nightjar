@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -96,55 +95,54 @@ fun FluidLiquidOverlay(
         var emaFrameMs = 16.6f
         var overrunSec = 0f
 
-        while (true) {
-            withFrameNanos { frameNanos ->
-                val rawDtSec = if (lastNanos == 0L) {
-                    1f / 60f
-                } else {
-                    ((frameNanos - lastNanos) / 1_000_000_000f).coerceAtLeast(0.001f)
-                }
-                val dtSec = rawDtSec.coerceAtMost(0.05f)
-                lastNanos = frameNanos
-
-                val rawAngle = gravityAngleRad()
-                val prevAngle = smoothedAngleState.floatValue
-                var diff = (rawAngle - prevAngle) % (2f * PI.toFloat())
-                if (diff > PI.toFloat()) diff -= (2f * PI.toFloat())
-                if (diff < -PI.toFloat()) diff += (2f * PI.toFloat())
-                val alpha = 1f - exp(-dtSec * FluidTuning.GRAVITY_SMOOTH_RATE)
-                smoothedAngleState.floatValue = prevAngle + diff * alpha
-
-                if (!isMinimal) {
-                    val progress = countdown.progress.floatValue
-                    if (progress + 0.1f < lastProgress) {
-                        // Preview loop restarted from 1 -> 0
-                        sim.reset()
-                    }
-                    lastProgress = progress
-
-                    val ax = rawAccelX()
-                    val ay = rawAccelY()
-                    val targetCount = (progress * sim.maxParticles).roundToInt()
-                        .coerceIn(if (progress > 0.01f) 4 else 0, sim.maxParticles)
-                    sim.setActiveCount(targetCount, gravityX = -ax, gravityY = ay)
-                    sim.step(dtSec = dtSec, accelX = ax, accelY = ay)
-                }
-
-                if (isFull) {
-                    val dtMs = rawDtSec * 1000f
-                    emaFrameMs = emaFrameMs * 0.9f + dtMs * 0.1f
-                    if (emaFrameMs > FluidTuning.WATCHDOG_FRAME_MS) {
-                        overrunSec += rawDtSec
-                        if (overrunSec >= FluidTuning.WATCHDOG_SUSTAINED_SEC) {
-                            effectsController.reportFrameBudgetExceeded()
-                        }
-                    } else {
-                        overrunSec = 0f
-                    }
-                }
-
-                frameTick.longValue++
+        runOverlayFrameLoop { frameNanos, isFallback ->
+            val rawDtSec = if (lastNanos == 0L) {
+                1f / 60f
+            } else {
+                ((frameNanos - lastNanos) / 1_000_000_000f).coerceAtLeast(0.001f)
             }
+            val dtSec = rawDtSec.coerceAtMost(0.05f)
+            lastNanos = frameNanos
+
+            val rawAngle = gravityAngleRad()
+            val prevAngle = smoothedAngleState.floatValue
+            var diff = (rawAngle - prevAngle) % (2f * PI.toFloat())
+            if (diff > PI.toFloat()) diff -= (2f * PI.toFloat())
+            if (diff < -PI.toFloat()) diff += (2f * PI.toFloat())
+            val alpha = 1f - exp(-dtSec * FluidTuning.GRAVITY_SMOOTH_RATE)
+            smoothedAngleState.floatValue = prevAngle + diff * alpha
+
+            if (!isMinimal) {
+                val progress = countdown.progress.floatValue
+                if (progress + 0.1f < lastProgress) {
+                    // Preview loop restarted from 1 -> 0
+                    sim.reset()
+                }
+                lastProgress = progress
+
+                val ax = rawAccelX()
+                val ay = rawAccelY()
+                val targetCount = (progress * sim.maxParticles).roundToInt()
+                    .coerceIn(if (progress > 0.01f) 4 else 0, sim.maxParticles)
+                sim.setActiveCount(targetCount, gravityX = -ax, gravityY = ay)
+                sim.step(dtSec = dtSec, accelX = ax, accelY = ay)
+            }
+
+            if (isFull && !isFallback) {
+                val dtMs = rawDtSec * 1000f
+                emaFrameMs = emaFrameMs * 0.9f + dtMs * 0.1f
+                if (emaFrameMs > FluidTuning.WATCHDOG_FRAME_MS) {
+                    overrunSec += rawDtSec
+                    if (overrunSec >= FluidTuning.WATCHDOG_SUSTAINED_SEC) {
+                        effectsController.reportFrameBudgetExceeded()
+                    }
+                } else {
+                    overrunSec = 0f
+                }
+            }
+
+            frameTick.longValue++
+            true
         }
     }
 
