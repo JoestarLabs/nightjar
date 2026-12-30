@@ -27,7 +27,8 @@
 5. **Verification**
    - `AppLocaleHelperTest` (autonyms, fallbacks, multi-tag lists, `createLocalizedContext`).
    - `LocalizationIntegrityTest` (key parity, no orphans, no `translatable="false"` leaks, placeholder parity, `<plurals>` validation).
-   - Updated `PresetDurationFormatTest`, `SettingsScreenTest` (plurals + poll intent), and RTL drag + thumb movement test in `HomeScreenEmergencyUnlockTest`.
+   - Updated `PresetDurationFormatTest`, `SettingsScreenTest` (plurals + poll intent), and RTL drag + thumb movement test in `HomeScreenEmergencyUnlockTest` (Robolectric Compose UI tests).
+   - Instrumented Compose UI tests in `app/src/androidTest/java/com/bl4ckswordsman/nightjar/LocalizationInstrumentedTest.kt` covering RTL `EmergencyUnlockSlider` / `HomeScreen` unlock and `SettingsScreen` language / language-request poll workflows. CI verifies compilation (`compileDebugAndroidTestKotlin`); device/emulator execution requires `./gradlew connectedAndroidTest`.
    - CI checks (`lintDebug testDebugUnitTest compileDebugAndroidTestKotlin`), generated `_generated_res_locale_config.xml` inspection, `check-fdroid-hygiene.py`, and `assembleRelease`.
 
 ## Constitution Check
@@ -39,9 +40,9 @@
 | I. Declarative UI & State Hoisting | PASS | PASS | All UI changes remain stateless Jetpack Compose / Material 3 components (`SettingsScreen`, `PresetChips`, `EmergencyUnlockSlider`, `TimerText`). No side effects added in composition. |
 | II. Unidirectional Data Flow & MVVM | PASS | PASS | No ViewModel or Repository changes required; `AppLocaleHelper` is a pure utility reading platform `LocaleManager` only at UI/service boundaries. |
 | III. Dependency Injection via Hilt | PASS | PASS | No new managed dependencies or global mutable singletons; `AppLocaleHelper` is stateless. |
-| IV. Test-Driven Verification | PASS | PASS | Covered by `AppLocaleHelperTest`, `LocalizationIntegrityTest`, updated `PresetDurationFormatTest`, `SettingsScreenTest`, and RTL test in `HomeScreenEmergencyUnlockTest`. |
+| IV. Test-Driven Verification | PASS | PENDING | Unit and Robolectric Compose tests pass (`./gradlew testDebugUnitTest`: `AppLocaleHelperTest`, `LocalizationIntegrityTest`, `PresetDurationFormatTest`, `SettingsScreenTest`, `HomeScreenEmergencyUnlockTest`). Instrumented Compose UI tests (`LocalizationInstrumentedTest`) covering RTL unlock and Settings language/language-request workflows are added and compiled (`./gradlew compileDebugAndroidTestKotlin`). `./gradlew connectedAndroidTest` execution on an Android 13+ (API 33+) device/emulator is pending prior to merge. |
 | V. Clean Service & Process Boundaries | PASS | PASS | `NightjarApp` refreshes notification channel metadata on `onConfigurationChanged` and `TimerNotificationFactory` preserves full `LocaleList` fallback chains without new permissions or services. |
 | Technical Constraints (SDKs, R8, Catalog) | PASS | PASS | Targets unchanged (`minSdk = 33`, `targetSdk = 36`, `compileSdk = 37`, JDK 17). No new library dependencies. Dynamic `localeFilters` + `generateLocaleConfig = true` stay compatible with R8/resource shrinking and F-Droid reproducible builds. |
 | Quality Gates (Lint, CI, Conventional Commits) | PASS | PASS | Passes `lintDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `check-fdroid-hygiene.py`, and `assembleRelease`. Commits follow Conventional Commits. |
 
-**Violations**: None. No Complexity Tracking entries required.
+**Violations**: None. Principle IV's instrumented test execution (`./gradlew connectedAndroidTest` for `LocalizationInstrumentedTest`) is pending a physical Android 13+ device or emulator run before merge because CI and headless environments lack KVM/device access.
