@@ -2,6 +2,8 @@ name: "Manual Release Build"
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 on:
   workflow_dispatch:
@@ -78,6 +80,12 @@ jobs:
           title: "Nightjar ${{ github.event.inputs.tag }}"
           files: ${{ env.APP_NAME }}-${{ env.APK_VERSION }}.apk
 
+      - name: Attest Build Provenance
+        id: attest
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ env.APP_NAME }}-${{ env.APK_VERSION }}.apk
+
       - name: VirusTotal Scan
         id: vt
         uses: crazy-max/ghaction-virustotal@v5
@@ -86,13 +94,15 @@ jobs:
           files: |
             ${{ env.APP_NAME }}-${{ env.APK_VERSION }}.apk
 
-      - name: Update Release Body with Scan Results
+      - name: Update Release Body with Verification Results
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.tag }}
           VT_LINK: ${{ steps.vt.outputs.analysis }}
+          ATTESTATION_URL: ${{ steps.attest.outputs.attestation-url }}
         run: |
           CURRENT_BODY=$(gh release view "$TAG" --json body --jq .body)
           VT_URL=$(echo "$VT_LINK" | cut -d'=' -f2-)
-          NEW_BODY=$(printf "%s\n\n## Security Scan\n* [VirusTotal Analysis](%s)\n" "$CURRENT_BODY" "$VT_URL")
+          BADGE_URL="https://img.shields.io/badge/Build%20Provenance-Attested-brightgreen?logo=github"
+          NEW_BODY=$(printf '%s\n\n## Verification\n[![Build Provenance](%s)](%s)\n\n* [Build Provenance Attestation](%s)\n* [VirusTotal Analysis](%s)\n' "$CURRENT_BODY" "$BADGE_URL" "$ATTESTATION_URL" "$ATTESTATION_URL" "$VT_URL")
           gh release edit "$TAG" --notes "$NEW_BODY"
