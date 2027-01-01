@@ -14,18 +14,14 @@ Nightjar is a Material 3 Expressive lock timer application for Android designed 
 
 ## Download
 
-### Install via Obtainium
-
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JoestarLabs/nightjar/releases">
-  <img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="100" />
-</a>
-
-### GitHub Release
-
-Download a GitHub actions build (scanned by 🛡VirusTotal) here:
 <p>
-  <a href="https://github.com/JoestarLabs/nightjar/releases/latest"><img src="https://img.shields.io/github/v/release/JoestarLabs/nightjar" alt="GitHub release (latest by date)"></a>
+  <a href="https://f-droid.org/packages/com.bl4ckswordsman.nightjar"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JoestarLabs/nightjar/releases"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80" /></a>
 </p>
+
+Or download the latest APK directly from [GitHub Releases](https://github.com/JoestarLabs/nightjar/releases/latest) (scanned with VirusTotal):
+
+[![GitHub release](https://img.shields.io/github/v/release/JoestarLabs/nightjar)](https://github.com/JoestarLabs/nightjar/releases/latest)
 
 ## Building from Source
 ### Build Requirements
